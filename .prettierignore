@@ -1,0 +1,11 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.orchestrator/
+# Existing specification and orchestration documents keep their authored format.
+docs/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+orchestrator.json

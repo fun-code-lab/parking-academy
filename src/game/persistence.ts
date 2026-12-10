@@ -1,0 +1,116 @@
+import type { Language } from '../i18n/i18n';
+import type { Evaluation } from '../sim/evaluation';
+import { listScenarios } from '../sim/scenario/catalog';
+import type { Mode } from './modes';
+
+export const STORAGE_KEY = 'parkingAcademy.v1';
+export const MODES: readonly Mode[] = ['guided', 'practice', 'exam'];
+export interface BestResult extends Evaluation {
+  readonly date: string;
+}
+export interface ProgressData {
+  language: Language;
+  lastMode: Mode;
+  best: Record<string, Partial<Record<Mode, BestResult>>>;
+}
+const defaults = (): ProgressData => ({
+  language: 'es',
+  lastMode: 'guided',
+  best: {},
+});
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function validResult(value: unknown): value is BestResult {
+  return (
+    object(value) &&
+    ['CORRECT', 'COMPLETED_WITH_ERRORS', 'NOT_COMPLETED'].includes(
+      String(value.outcome),
+    ) &&
+    typeof value.score === 'number' &&
+    Number.isFinite(value.score) &&
+    value.score >= 0 &&
+    value.score <= 100 &&
+    typeof value.date === 'string' &&
+    Number.isFinite(Date.parse(value.date))
+  );
+}
+/** Storage is optional: blocked access and quota errors never interrupt play. */
+export class Persistence {
+  private data = defaults();
+  private storage: Pick<Storage, 'getItem' | 'setItem'> | undefined;
+  constructor(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
+    try {
+      this.storage = storage ?? window.localStorage;
+      const raw = this.storage.getItem(STORAGE_KEY);
+      const parsed: unknown = raw === null ? null : JSON.parse(raw);
+      if (
+        !object(parsed) ||
+        !['es', 'en'].includes(String(parsed.language)) ||
+        !MODES.includes(parsed.lastMode as Mode) ||
+        !object(parsed.best)
+      )
+        return;
+      const best: ProgressData['best'] = {};
+      for (const [id, results] of Object.entries(parsed.best)) {
+        if (
+          !listScenarios().some((scenario) => scenario.id === id) ||
+          !object(results)
+        )
+          return;
+        const modes: Partial<Record<Mode, BestResult>> = {};
+        for (const [mode, result] of Object.entries(results)) {
+          if (!MODES.includes(mode as Mode) || !validResult(result)) return;
+          modes[mode as Mode] = {
+            outcome: result.outcome,
+            score: result.score,
+            date: result.date,
+          };
+        }
+        best[id] = modes;
+      }
+      this.data = {
+        language: parsed.language as Language,
+        lastMode: parsed.lastMode as Mode,
+        best,
+      };
+    } catch {
+      /* Missing or corrupt storage uses defaults. */
+    }
+  }
+  load(): ProgressData {
+    return structuredClone(this.data);
+  }
+  private save(): void {
+    try {
+      this.storage?.setItem(STORAGE_KEY, JSON.stringify(this.data));
+    } catch {
+      /* Keep in-memory progress. */
+    }
+  }
+  setLanguage(language: Language): void {
+    this.data.language = language;
+    this.save();
+  }
+  setLastMode(mode: Mode): void {
+    this.data.lastMode = mode;
+    this.save();
+  }
+  saveBest(id: string, mode: Mode, result: BestResult): void {
+    if (
+      !listScenarios().some((scenario) => scenario.id === id) ||
+      !validResult(result)
+    )
+      return;
+    const previous = this.data.best[id]?.[mode];
+    if (previous && previous.score >= result.score) return;
+    this.data.best[id] = { ...this.data.best[id], [mode]: { ...result } };
+    this.save();
+  }
+  resetProgress(): void {
+    const language = this.data.language;
+    this.data = defaults();
+    this.data.language = language;
+    this.save();
+  }
+}

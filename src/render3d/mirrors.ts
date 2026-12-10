@@ -1,0 +1,243 @@
+import {
+  BoxGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  WebGLRenderTarget,
+  type Object3D,
+  type Scene,
+  type WebGLRenderer,
+} from 'three';
+import { DEFAULT_VEHICLE_CONFIG, type VehicleConfig } from '../sim/config';
+import type { Pose } from '../sim/types';
+import { headingToYaw, worldToThree } from './driverCamera';
+import { disposeObject } from './scene';
+
+export type MirrorName = 'interior' | 'left' | 'right';
+export const MIRROR_NAMES: readonly MirrorName[] = Object.freeze([
+  'interior',
+  'left',
+  'right',
+]);
+
+/** Render-target limits in pixels (NFR-2). */
+export const SIDE_MIRROR_MAX_SIZE = Object.freeze({ width: 256, height: 128 });
+export const INTERIOR_MIRROR_MAX_SIZE = Object.freeze({
+  width: 512,
+  height: 128,
+});
+
+/**
+ * Objects on this layer are seen by the driver camera only. The interior and
+ * the mirror panes live here, so the mirror cameras (layer 0) never render the
+ * player's own cockpit or a mirror inside another mirror.
+ */
+export const COCKPIT_LAYER = 1;
+
+interface MirrorSpec {
+  readonly name: MirrorName;
+  /** Camera position relative to the rear axle: ahead, to the left, high. */
+  readonly forward: number;
+  readonly left: number;
+  readonly height: number;
+  /** Rotation away from straight back, positive towards the car's left. */
+  readonly toe: number;
+  /** Vertical field of view in degrees. */
+  readonly fov: number;
+  readonly target: { readonly width: number; readonly height: number };
+  /** Pane size and centre in driver-camera space (x right, y up, −z ahead). */
+  readonly pane: { readonly width: number; readonly height: number };
+  readonly paneCentre: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+  };
+}
+
+const SIDE_TOE = 0.14;
+const SIDE_LATERAL_CLEARANCE = 0.08;
+
+function specs(vehicle: VehicleConfig): readonly MirrorSpec[] {
+  const side = vehicle.width / 2 + SIDE_LATERAL_CLEARANCE;
+  return [
+    {
+      name: 'interior',
+      forward: 1.1,
+      left: 0,
+      height: 1.3,
+      toe: 0,
+      fov: 22,
+      target: INTERIOR_MIRROR_MAX_SIZE,
+      pane: { width: 0.36, height: 0.09 },
+      paneCentre: { x: 0.3, y: 0.27, z: -0.6 },
+    },
+    {
+      name: 'left',
+      forward: 1,
+      left: side,
+      height: 1,
+      toe: SIDE_TOE,
+      fov: 32,
+      target: SIDE_MIRROR_MAX_SIZE,
+      pane: { width: 0.24, height: 0.12 },
+      paneCentre: { x: -0.66, y: -0.12, z: -0.65 },
+    },
+    {
+      name: 'right',
+      forward: 1,
+      left: -side,
+      height: 1,
+      toe: -SIDE_TOE,
+      fov: 32,
+      target: SIDE_MIRROR_MAX_SIZE,
+      pane: { width: 0.24, height: 0.12 },
+      paneCentre: { x: 0.66, y: -0.12, z: -0.65 },
+    },
+  ];
+}
+
+export interface Mirror {
+  readonly name: MirrorName;
+  readonly camera: PerspectiveCamera;
+  readonly target: WebGLRenderTarget;
+  /** The pane shown to the driver; its texture is flipped like a real mirror. */
+  readonly pane: Mesh;
+  /** Number of frames this mirror has rendered. */
+  lastRenderTick: number;
+}
+
+export interface MirrorStatus {
+  readonly name: MirrorName;
+  readonly lastRenderTick: number;
+}
+
+export type MirrorRenderer = Pick<
+  WebGLRenderer,
+  'render' | 'setRenderTarget' | 'getRenderTarget'
+>;
+
+export interface Mirrors {
+  /** Add this group to the driver camera; it holds the three mirror panes. */
+  readonly group: Group;
+  readonly mirrors: readonly Mirror[];
+  /** Name and last render tick of each mirror, for the test hook. */
+  readonly status: readonly MirrorStatus[];
+  /** Move the three mirror cameras to the car's pose. */
+  update(pose: Readonly<Pose>): void;
+  /** Render every mirror camera into its target, then restore the target. */
+  render(renderer: MirrorRenderer, scene: Scene): void;
+  dispose(): void;
+}
+
+/** Keep an object (and its children) out of the mirror cameras' view. */
+export function hideFromMirrors(root: Object3D): void {
+  root.traverse((object) => {
+    object.layers.set(COCKPIT_LAYER);
+  });
+}
+
+function placeMirror(
+  camera: PerspectiveCamera,
+  spec: MirrorSpec,
+  pose: Readonly<Pose>,
+): void {
+  const cos = Math.cos(pose.theta);
+  const sin = Math.sin(pose.theta);
+  camera.position.copy(
+    worldToThree(
+      pose.x + spec.forward * cos - spec.left * sin,
+      pose.y + spec.forward * sin + spec.left * cos,
+      spec.height,
+    ),
+  );
+  // Looking back along θ + π; the toe turns it outwards, away from the body.
+  const look = pose.theta + Math.PI - spec.toe;
+  camera.rotation.set(0, headingToYaw(look) - Math.PI / 2, 0);
+  camera.updateMatrixWorld();
+}
+
+export function createMirrors(
+  vehicle: VehicleConfig = DEFAULT_VEHICLE_CONFIG,
+): Mirrors {
+  const group = new Group();
+  group.name = 'mirrors';
+  const frameMaterial = new MeshBasicMaterial({ color: '#15171a' });
+  const mirrors: Mirror[] = [];
+  const bySpec = new Map<Mirror, MirrorSpec>();
+
+  for (const spec of specs(vehicle)) {
+    const target = new WebGLRenderTarget(spec.target.width, spec.target.height);
+    // A negative repeat mirrors the image; the offset puts it back in [0, 1].
+    target.texture.repeat.set(-1, 1);
+    target.texture.offset.set(1, 0);
+    const camera = new PerspectiveCamera(
+      spec.fov,
+      spec.target.width / spec.target.height,
+      0.1,
+      200,
+    );
+    camera.name = `mirror-camera-${spec.name}`;
+    camera.rotation.order = 'YXZ';
+
+    const pane = new Mesh(
+      new PlaneGeometry(spec.pane.width, spec.pane.height),
+      new MeshBasicMaterial({ map: target.texture, toneMapped: false }),
+    );
+    pane.name = `mirror-${spec.name}`;
+    pane.position.set(spec.paneCentre.x, spec.paneCentre.y, spec.paneCentre.z);
+    const frame = new Mesh(
+      new BoxGeometry(spec.pane.width + 0.02, spec.pane.height + 0.02, 0.004),
+      frameMaterial,
+    );
+    frame.name = `mirror-frame-${spec.name}`;
+    frame.position.set(
+      spec.paneCentre.x,
+      spec.paneCentre.y,
+      spec.paneCentre.z - 0.004,
+    );
+    group.add(frame, pane);
+
+    const mirror: Mirror = {
+      name: spec.name,
+      camera,
+      target,
+      pane,
+      lastRenderTick: 0,
+    };
+    mirrors.push(mirror);
+    bySpec.set(mirror, spec);
+  }
+  hideFromMirrors(group);
+
+  return {
+    group,
+    mirrors,
+    get status() {
+      return mirrors.map(({ name, lastRenderTick }) => ({
+        name,
+        lastRenderTick,
+      }));
+    },
+    update(pose) {
+      for (const mirror of mirrors) {
+        const spec = bySpec.get(mirror);
+        if (spec) placeMirror(mirror.camera, spec, pose);
+      }
+    },
+    render(renderer, scene) {
+      const previous = renderer.getRenderTarget();
+      for (const mirror of mirrors) {
+        renderer.setRenderTarget(mirror.target);
+        renderer.render(scene, mirror.camera);
+        mirror.lastRenderTick += 1;
+      }
+      renderer.setRenderTarget(previous);
+    },
+    dispose() {
+      disposeObject(group);
+      for (const mirror of mirrors) mirror.target.dispose();
+    },
+  };
+}

@@ -1,0 +1,194 @@
+body {
+  display: flex;
+  flex-direction: column;
+  background: #202630;
+  color: #fff;
+  font:
+    16px system-ui,
+    sans-serif;
+}
+#hud {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 12px 20px;
+  min-height: 100px;
+  flex-shrink: 0;
+}
+#hud strong {
+  flex-basis: 100%;
+}
+#hud button {
+  padding: 8px 16px;
+  font: inherit;
+  color: #fff;
+  background: #33475b;
+  border: 1px solid #c0d0e0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#hud button:focus-visible {
+  outline: 3px solid #ffdf60;
+  outline-offset: 3px;
+}
+#hud output {
+  font-variant-numeric: tabular-nums;
+}
+.steering-wheel {
+  display: inline-block;
+  font-size: 24px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  text-align: center;
+  line-height: 28px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.steering-bar {
+  position: relative;
+  display: inline-block;
+  width: 100px;
+  height: 12px;
+  border: 1px solid #c0d0e0;
+}
+.steering-bar::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+}
+.steering-bar span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #ffdf60;
+}
+#game {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Warnings sit in the HUD title row so they never cover the parking lot. */
+.feedback {
+  position: absolute;
+  top: 4px;
+  right: 20px;
+  pointer-events: none;
+  display: flex;
+  gap: 12px;
+}
+.feedback span:not([hidden]) {
+  padding: 4px 12px;
+  background: #522b16;
+  border: 2px solid #ffdf60;
+  border-radius: 6px;
+}
+.feedback [data-feedback='parked'] {
+  background: #164b32;
+}
+
+[hidden] {
+  display: none !important;
+}
+button,
+select {
+  padding: 10px 16px;
+  margin: 4px;
+  font: inherit;
+  color: #fff;
+  background: #33475b;
+  border: 1px solid #c0d0e0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #ffdf60;
+  outline-offset: 3px;
+}
+#screens {
+  position: fixed;
+  inset: 20px;
+  z-index: 2;
+  overflow: auto;
+  padding: 24px;
+  background: #202630;
+  border: 2px solid #c0d0e0;
+  border-radius: 8px;
+}
+#screens section > section {
+  margin-bottom: 24px;
+}
+#screens p {
+  margin: 4px 8px;
+}
+#screens .feedback {
+  position: static;
+  margin-top: 12px;
+}
+#screens[data-screen='pause'],
+#screens[data-screen='settings'],
+#screens[data-screen='menu'],
+#screens[data-screen='mode'] {
+  inset: 10% max(24px, 20%);
+}
+
+.hint-panel {
+  flex-basis: 100%;
+  padding: 10px 14px;
+  background: #19374b;
+  border-left: 4px solid #bce6ff;
+}
+.hint-panel.corrective {
+  background: #522b16;
+  border-color: #ffdf60;
+}
+
+#screens[data-screen='demo'],
+#screens[data-screen='replay'] {
+  position: static;
+  order: -1;
+  flex-shrink: 0;
+  margin: 8px;
+  padding: 8px 16px;
+  max-height: 32vh;
+}
+#screens[data-screen='demo'] h1,
+#screens[data-screen='replay'] h1 {
+  font-size: 1.1rem;
+  margin: 0 0 4px;
+}
+#screens[data-screen='demo'] label,
+#screens[data-screen='replay'] label {
+  display: inline-block;
+}
+
+/* First-person view (P7): WebGL canvas in place of #game, minimap bottom-left. */
+#game3d {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.minimap {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1;
+  width: 280px;
+  height: 180px;
+  border: 2px solid #c0d0e0;
+  border-radius: 4px;
+  background: #34383d;
+}
