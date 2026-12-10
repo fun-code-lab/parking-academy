@@ -1,5 +1,6 @@
 ﻿import type { AttemptResult } from '../game/session';
 import type { AttemptMetrics } from '../sim/attempt/metrics';
+import type { Diagnosis } from '../sim/diagnosis';
 import { t } from '../i18n/i18n';
 import { button, screen } from './menu';
 
@@ -8,6 +9,13 @@ export function createResults(
   actions: { retry: () => void; back: () => void; replay?: () => void },
 ): HTMLElement {
   const element = screen('results.title');
+  // Diagnoses identify obstacles by id; the player needs to read what it was.
+  const readable = (params: Diagnosis['params']): Diagnosis['params'] => {
+    const hit = result.record.scenario.obstacles.find(
+      (obstacle) => obstacle.id === params.obstacle,
+    );
+    return hit ? { ...params, obstacle: t(`obstacle.${hit.kind}`) } : params;
+  };
   const outcome = document.createElement('h2');
   outcome.textContent = t(`outcome.${result.evaluation.outcome}`);
   const score = document.createElement('p');
@@ -73,7 +81,7 @@ export function createResults(
     : [{ code: 'diag.clean', params: {} }];
   for (const message of messages) {
     const item = document.createElement('li');
-    item.textContent = t(message.code, message.params);
+    item.textContent = t(message.code, readable(message.params));
     diagnosis.append(item);
   }
   const replay = button('results.replay', actions.replay ?? (() => {}));

@@ -1,4 +1,5 @@
 import {
+  Box3,
   Scene,
   Vector3,
   type Camera,
@@ -235,4 +236,31 @@ test('the cockpit and mirror panes are hidden from the mirror cameras', () => {
   for (const mirror of mirrors.mirrors)
     expect(other.layers.test(mirror.camera.layers)).toBe(false);
   mirrors.dispose();
+});
+
+test('side panes stay on screen and clear of the minimap and each other', () => {
+  for (const [width, height] of [
+    [1357, 518],
+    [1280, 575],
+    [1920, 935],
+    [1024, 620],
+  ] as const) {
+    const driver = createDriverCamera(width / height);
+    const mirrors = createMirrors();
+    driver.add(mirrors.group);
+    mirrors.layout(width / height);
+    driver.updateMatrixWorld(true);
+    for (const { name, pane } of mirrors.mirrors) {
+      const box = new Box3().setFromObject(pane);
+      const low = box.min.clone().project(driver);
+      const high = box.max.clone().project(driver);
+      expect(low.x).toBeGreaterThanOrEqual(-1);
+      expect(high.x).toBeLessThanOrEqual(1);
+      expect(high.y).toBeLessThanOrEqual(1);
+      // The minimap covers the bottom 200 px on the left.
+      const bottom = ((1 - low.y) / 2) * height;
+      if (name === 'left') expect(bottom).toBeLessThanOrEqual(height - 200);
+    }
+    mirrors.dispose();
+  }
 });

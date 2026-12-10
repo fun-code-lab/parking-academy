@@ -5,6 +5,16 @@ import type { Mode } from './modes';
 
 export const STORAGE_KEY = 'parkingAcademy.v1';
 export const MODES: readonly Mode[] = ['guided', 'practice', 'exam'];
+/** Kept apart from progress so resetting progress keeps them. */
+export const PREFERENCES_KEY = 'parkingAcademy.preferences.v1';
+export interface Preferences {
+  sensors: boolean;
+  sensorSound: boolean;
+}
+const defaultPreferences = (): Preferences => ({
+  sensors: true,
+  sensorSound: true,
+});
 export interface BestResult extends Evaluation {
   readonly date: string;
 }
@@ -38,10 +48,12 @@ function validResult(value: unknown): value is BestResult {
 /** Storage is optional: blocked access and quota errors never interrupt play. */
 export class Persistence {
   private data = defaults();
+  private prefs = defaultPreferences();
   private storage: Pick<Storage, 'getItem' | 'setItem'> | undefined;
   constructor(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     try {
       this.storage = storage ?? window.localStorage;
+      this.loadPreferences(this.storage);
       const raw = this.storage.getItem(STORAGE_KEY);
       const parsed: unknown = raw === null ? null : JSON.parse(raw);
       if (
@@ -76,6 +88,28 @@ export class Persistence {
       };
     } catch {
       /* Missing or corrupt storage uses defaults. */
+    }
+  }
+  private loadPreferences(storage: Pick<Storage, 'getItem'>): void {
+    try {
+      const raw = storage.getItem(PREFERENCES_KEY);
+      const parsed: unknown = raw === null ? null : JSON.parse(raw);
+      if (!object(parsed)) return;
+      for (const key of ['sensors', 'sensorSound'] as const)
+        if (typeof parsed[key] === 'boolean') this.prefs[key] = parsed[key];
+    } catch {
+      /* Corrupt preferences use defaults. */
+    }
+  }
+  get preferences(): Readonly<Preferences> {
+    return this.prefs;
+  }
+  setPreference(key: keyof Preferences, value: boolean): void {
+    this.prefs = { ...this.prefs, [key]: value };
+    try {
+      this.storage?.setItem(PREFERENCES_KEY, JSON.stringify(this.prefs));
+    } catch {
+      /* Keep in-memory preferences. */
     }
   }
   load(): ProgressData {

@@ -52,6 +52,10 @@
   "ref.angRev.turn": "Mantén el freno y gira a tope hacia la plaza; después retrocede despacio.",
   "ref.angRev.straighten": "Cuando el coche esté casi alineado con la plaza a 45 grados, endereza el volante y sigue retrocediendo.",
   "ref.angRev.stop": "Frena hasta detenerte con todo el coche dentro de la plaza oblicua.",
+  "obstacle.car": "un coche aparcado",
+  "obstacle.kerb": "el bordillo",
+  "obstacle.wall": "la pared",
+  "obstacle.pole": "un poste",
   "diag.clean": "Maniobra limpia.",
   "diag.collision.forward": "Has golpeado {obstacle} al avanzar.",
   "diag.collision.reverse": "Has golpeado {obstacle} al dar marcha atrás.",
@@ -155,5 +159,8 @@
   "view.firstPerson": "Vista del conductor (V)",
   "view.unavailable": "La vista del conductor necesita WebGL, que no está disponible en este navegador.",
   "minimap": "Minimapa cenital",
-  "fps": "{fps} FPS"
+  "fps": "{fps} FPS",
+  "settings.sensors": "Sensores de aparcamiento (modos guiado y práctica)",
+  "settings.sensorSound": "Sonido de los sensores",
+  "sensors.panel": "Sensores de aparcamiento"
 }

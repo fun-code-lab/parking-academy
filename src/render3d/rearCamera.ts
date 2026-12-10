@@ -17,6 +17,7 @@ import { DEFAULT_VEHICLE_CONFIG, type VehicleConfig } from '../sim/config';
 import { predictPath } from '../sim/predict';
 import type { Pose, VehicleState } from '../sim/types';
 import { headingToYaw, worldToThree } from './driverCamera';
+import { widthBetweenSideMirrors } from './mirrors';
 import { disposeObject } from './scene';
 
 /** Camera on the rear bumper: height in metres, downward pitch in radians. */
@@ -41,10 +42,11 @@ const GUIDE_HEIGHT = 0.02;
 
 /** Overlay layout in CSS pixels; see `overlayRect`. */
 const OVERLAY_MARGIN = 16;
-const OVERLAY_MAX_WIDTH_SHARE = 0.3;
-const OVERLAY_MAX_HEIGHT_SHARE = 0.28;
-/** The interior mirror fills the top quarter of the windscreen view. */
-const OVERLAY_TOP_SHARE = 0.26;
+const OVERLAY_GAP = 24;
+/** The interior mirror fills the view above this share of the height. */
+const OVERLAY_TOP_SHARE = 0.23;
+/** Room the bottom-left minimap takes, mirrored to keep the overlay centred. */
+const MINIMAP_RESERVE = Object.freeze({ width: 304, height: 200 });
 
 export function verticalFov(horizontalFov: number, aspect: number): number {
   const half = (horizontalFov * Math.PI) / 360;
@@ -60,27 +62,35 @@ export interface OverlayRect {
 }
 
 /**
- * Top-right overlay that keeps the render target's 16:9 shape, is never larger
- * than the target, and starts below the interior mirror so it never hides it
- * (nor the right side mirror lower down).
+ * Large centred screen, as the driver watches it while reversing: 16:9, below
+ * the interior mirror, between the side mirrors and clear of the minimap.
  */
 export function overlayRect(
   viewWidth: number,
   viewHeight: number,
 ): OverlayRect {
   const aspect = REAR_CAMERA_TARGET.width / REAR_CAMERA_TARGET.height;
-  const width = Math.max(
-    0,
-    Math.min(
-      REAR_CAMERA_TARGET.width,
-      viewWidth * OVERLAY_MAX_WIDTH_SHARE,
-      viewHeight * OVERLAY_MAX_HEIGHT_SHARE * aspect,
-    ),
-  );
-  const height = width / aspect;
   const top = viewHeight * OVERLAY_TOP_SHARE;
+  let width = Math.min(
+    viewWidth * widthBetweenSideMirrors(viewWidth / viewHeight) - OVERLAY_GAP,
+    (viewHeight - top - OVERLAY_MARGIN) * aspect,
+  );
+  const reachesMinimap =
+    (viewWidth - width) / 2 < MINIMAP_RESERVE.width &&
+    top + width / aspect > viewHeight - MINIMAP_RESERVE.height;
+  if (reachesMinimap) {
+    width = Math.min(
+      width,
+      Math.max(
+        viewWidth - 2 * MINIMAP_RESERVE.width,
+        (viewHeight - MINIMAP_RESERVE.height - top) * aspect,
+      ),
+    );
+  }
+  width = Math.max(0, width);
+  const height = width / aspect;
   return {
-    x: viewWidth - OVERLAY_MARGIN - width,
+    x: (viewWidth - width) / 2,
     y: viewHeight - top - height,
     width,
     height,

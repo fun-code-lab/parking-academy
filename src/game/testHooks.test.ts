@@ -141,3 +141,9 @@ test('rearCameraVisible comes from the first-person probe', () => {
   visible = true;
   expect(getHooks().getState().rearCameraVisible).toBe(true);
 });
+test('exposes parking sensor readings, or null when they are off', () => {
+  const { session } = setup();
+  expect(getHooks().getParkingSensors()).toHaveLength(8);
+  session.loadScenario('perp-rev-right', 'exam');
+  expect(getHooks().getParkingSensors()).toBeNull();
+});

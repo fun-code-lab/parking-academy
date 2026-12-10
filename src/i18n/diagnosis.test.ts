@@ -33,3 +33,10 @@ it('every diagnosis message exists in Spanish and English with matching placehol
     expect(dictionary['diag.position.heading']).toContain('{angle}');
   }
 });
+
+it('every obstacle kind has a name in Spanish and English', () => {
+  for (const kind of ['car', 'kerb', 'wall', 'pole'] as const) {
+    expect(en[`obstacle.${kind}`].trim().length).toBeGreaterThan(0);
+    expect(es[`obstacle.${kind}`]).not.toBe(en[`obstacle.${kind}`]);
+  }
+});

@@ -1,4 +1,5 @@
 import type { MirrorStatus } from '../render3d/mirrors';
+import type { SensorReading } from '../sim/sensors';
 import type { VehicleState } from '../sim/types';
 import type { EvaluationOutcome } from '../sim/evaluation';
 import type { GameLoop } from './loop';
@@ -58,6 +59,7 @@ export function installTestHooks(
     setManualClock: (on: boolean) => {
       loop.setManualClock(on);
     },
+    getParkingSensors: () => session.parkingSensors,
     stepTicks: (n: number) => {
       loop.stepTicks(n);
     },
@@ -87,6 +89,8 @@ export interface TestHooks {
   loadScenario: (id: string, mode: Mode) => void;
   setVehicleState: (state: VehicleState) => void;
   setManualClock: (on: boolean) => void;
+  /** Null when the sensors are off (exam mode or Settings). */
+  getParkingSensors: () => readonly SensorReading[] | null;
   stepTicks: (n: number) => void;
 }
 declare global {

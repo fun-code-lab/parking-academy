@@ -22,10 +22,26 @@ export function createSettings(
     progress.setLanguage(getLanguage());
   });
   label.append(select);
+  const toggles = (['sensors', 'sensorSound'] as const).map((key) => {
+    const toggle = document.createElement('label');
+    toggle.className = 'setting-toggle';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.preference = key;
+    box.checked = progress.preferences[key];
+    box.addEventListener('change', () => {
+      progress.setPreference(key, box.checked);
+    });
+    const text = document.createElement('span');
+    text.textContent = t(`settings.${key}`);
+    toggle.append(box, text);
+    return toggle;
+  });
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   element.append(
     label,
+    ...toggles,
     button('settings.reset', () => {
       progress.resetProgress();
       status.textContent = t('settings.resetDone');

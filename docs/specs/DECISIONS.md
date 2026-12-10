@@ -563,3 +563,37 @@ next number.
 - **Validation:** `npm run test:e2e` 40/40 while PID 42096 kept running; `npm test` 546/546; `npm run lint` and `npm run build` pass.
 - **Decided by:** agent Claude Code (claude-opus-5-5) during the P7 phase check.
 - **Affects:** Playwright config only.
+
+### #64 - Collision diagnoses name the obstacle kind
+- **Date:** 2026-12-10
+- **Context:** The results screen showed internal obstacle ids ("You hit neighbour-before while reversing").
+- **Decision:** `diagnose` keeps returning the obstacle id. `ui/results.ts` replaces it with the translated name of its kind (`obstacle.car|kerb|wall|pole`) using the attempt's scenario; an unknown id is shown unchanged.
+- **Alternatives:** Return the kind from `diagnose` (would change an existing test and lose which obstacle was hit).
+- **Validation:** New tests for the results text in both languages and for the four names.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested fix.
+- **Affects:** results screen and i18n.
+
+### #65 - Parking sensors
+- **Date:** 2026-12-10
+- **Context:** User request: light the zone of the car next to a nearby obstacle, like a real parking sensor display.
+- **Decision:** `src/sim/sensors.ts` is a pure function of obstacles and pose. Four zones at each end, in the car frame: inner zones run 1.5 m out of the bumper across half the width each; outer zones also start 0.3 m back along the side and reach 0.5 m beyond it. Each zone clips every obstacle box to its rectangle and measures the distance from the clipped part to the car body. Levels: 3 at 0.3 m or less, 2 at 0.7 m or less, 1 at 1.5 m or less. Sensors never affect physics, scoring or guidance. Top-down: lit bands drawn around the car. Driver view: a 120x190 panel at the bottom right with all zones. Sound: Web Audio sine beep, every 0.6 s (level 1) or 0.3 s (level 2), steady at level 3, for the end that faces the gear's direction; silent when paused or after the attempt. Exam mode hides the sensors (`SENSORS_ALLOWED`, like the minimap). Settings has switches for sensors and sound, stored under their own key `parkingAcademy.preferences.v1` so the progress format and its tests are unchanged and a progress reset keeps them. Test hook `getParkingSensors()` returns the readings or null; `getState()` keeps its exact shape.
+- **Alternatives:** Ray-cast sensors (noisier, harder to test); add the flags to `ModeRules` or `ProgressData` (would change exact-shape tests); beep for both ends (keeps beeping at the far wall while driving away).
+- **Validation:** 26 new unit tests (sensors geometry, session, preferences, drawing, settings, sound, hook) and 4 new E2E specs; full unit suite 574/574, Playwright 44/44.
+- **Decided by:** agent Claude Code (claude-opus-5-5), user-requested feature.
+- **Affects:** sim, session, test hooks, persistence, settings, top-down overlay, driver view, i18n.
+
+### #66 - Larger, higher mirrors; rear camera in the corner
+- **Date:** 2026-12-10
+- **Context:** User request: the bottom-left minimap covered the left mirror in the driver view; make the mirrors bigger and higher.
+- **Decision:** Panes are a third larger (interior 0.48x0.12, sides 0.32x0.16). Side panes are raised (y 0.08) and their sideways position follows the view aspect (`Mirrors.layout`), so they stay on screen in narrow windows. The interior pane is centred. The rear camera overlay moves to the top-right corner (width share 0.25), above the right mirror and beside the interior one. Replaces the pane placement of #60 and the overlay placement of #61.
+- **Validation:** New layout test; the existing overlay-versus-mirrors test passes unchanged. Browser check at 1357x663 and 1024x700.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
+- **Affects:** driver view layout.
+
+### #67 - Large centred rear camera
+- **Date:** 2026-12-10
+- **Context:** User request: while reversing the driver should be watching the rear camera, so it must be large and in the middle.
+- **Decision:** In R the overlay is centred, below the interior mirror, as wide as the gap between the side mirrors allows (narrowed when it would cover the minimap). The render target stays 480x270 and is upscaled. FR-24 now says "large, centred"; the overlay test checks that instead of the top-right position and the target-size cap. Replaces the overlay placement of #66.
+- **Validation:** Full unit suite; browser check at 1357x663.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
+- **Affects:** driver view layout, FR-24.

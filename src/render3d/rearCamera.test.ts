@@ -262,7 +262,7 @@ test('guide lines are seen by the rear camera only; the image is mirrored', () =
   rear.dispose();
 });
 
-test('the top-right overlay keeps clear of the mirrors at common aspect ratios', () => {
+test('the centred overlay is large and keeps clear of the mirrors', () => {
   for (const [width, height] of [
     [1280, 720],
     [1920, 1080],
@@ -270,18 +270,17 @@ test('the top-right overlay keeps clear of the mirrors at common aspect ratios',
     [2560, 1080],
   ] as const) {
     const rect = overlayRect(width, height);
-    expect(rect.width).toBeLessThanOrEqual(REAR_CAMERA_TARGET.width);
-    expect(rect.height).toBeLessThanOrEqual(REAR_CAMERA_TARGET.height);
     expect(rect.width / rect.height).toBeCloseTo(16 / 9, 9);
-    // Right half, upper half of the screen.
-    expect(rect.x).toBeGreaterThan(width / 2);
-    expect(rect.x + rect.width).toBeLessThanOrEqual(width);
-    expect(rect.y).toBeGreaterThanOrEqual(height / 2 - 0.05 * height);
+    // Centred and big enough to drive by.
+    expect(rect.x + rect.width / 2).toBeCloseTo(width / 2, 9);
+    expect(rect.width).toBeGreaterThanOrEqual(0.35 * width);
+    expect(rect.y).toBeGreaterThanOrEqual(0);
     expect(rect.y + rect.height).toBeLessThanOrEqual(height);
 
     const driver = createDriverCamera(width / height);
     const mirrors = createMirrors();
     driver.add(mirrors.group);
+    mirrors.layout(width / height);
     driver.updateMatrixWorld(true);
     mirrors.group.traverse((object) => {
       if (!(object instanceof Mesh)) return;

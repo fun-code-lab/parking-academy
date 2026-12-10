@@ -2,6 +2,8 @@
 
 Parking Academy is an offline browser game for learning perpendicular, parallel and angled parking from a top-down view. Choose a scenario and practice forward or reverse manoeuvres on either side. Spanish is the default; English is available in Settings. Your language, last mode and best results are stored locally in your browser.
 
+See the [user manual](USAGE.md) for how to play.
+
 ## Controls
 
 | Key                 | Action                                            |
@@ -20,6 +22,10 @@ Controls can be combined. Steering stays where it is when released. The opposite
 ## First-person view
 
 Press V (or the "Driver view" button) to drive from the driver's seat. The dashboard and steering wheel follow the car, the interior and side mirrors show what is behind, and the rear camera overlay with distance and trajectory lines appears in reverse (R). Guided and practice modes also show a top-down minimap; the exam hides it. Press V again to return to the top-down view; the 3D resources are released. Add `?fps=1` to the URL for an on-screen FPS meter.
+
+## Parking sensors
+
+In guided and practice modes, four sensors at each end light yellow, orange or red as the car nears an obstacle, around the car in the top-down view and on a panel in the driver view. A beep speeds up as you get closer (front sensors in D, rear in R). Both can be switched off in Settings; the exam has no sensors.
 
 ## Modes
 

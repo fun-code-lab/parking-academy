@@ -112,3 +112,21 @@ test('?fps=1 shows a frame-rate meter', async ({ page }) => {
   await enterFirstPerson(page);
   await expect(page.getByTestId('fps-meter')).toHaveText(/^\d+ FPS$/);
 });
+
+test('the parking sensor panel shows in the driver view, except in the exam', async ({
+  page,
+}) => {
+  const errors = await start(page, 'practice');
+  const panel = page.getByTestId('sensor-panel');
+  await expect(panel).toHaveCount(0);
+  await enterFirstPerson(page);
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveAttribute('aria-label', 'Sensores de aparcamiento');
+  await page.keyboard.press('v');
+  await expect(panel).toHaveCount(0);
+  await start(page, 'exam');
+  await enterFirstPerson(page);
+  await expect(page.locator('#game3d')).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
