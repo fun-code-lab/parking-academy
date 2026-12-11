@@ -2,7 +2,7 @@
 
 Parking Academy is an offline browser game for learning perpendicular, parallel and angled parking from a top-down view. Choose a scenario and practice forward or reverse manoeuvres on either side. Spanish is the default; English is available in Settings. Your language, last mode and best results are stored locally in your browser.
 
-See the [user manual](USAGE.md) for how to play.
+See the [user manual](USAGE.md) for how to play and the [deployment guide](DEPLOY.md) to publish it.
 
 ## Controls
 
