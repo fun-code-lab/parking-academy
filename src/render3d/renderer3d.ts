@@ -54,6 +54,7 @@ export class Renderer3d {
       this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.mirrors.layout(this.camera.aspect);
     this.world.updatePlayer(state.pose);
     updateDriverCamera(this.camera, state.pose);
     this.interior.setSteering(state.delta);

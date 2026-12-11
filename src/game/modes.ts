@@ -20,6 +20,13 @@ export const MINIMAP_ALLOWED: Readonly<Record<Mode, boolean>> = Object.freeze({
   exam: false,
 });
 
+/** Parking sensors are a driving aid, so exam mode hides them. */
+export const SENSORS_ALLOWED: Readonly<Record<Mode, boolean>> = Object.freeze({
+  guided: true,
+  practice: true,
+  exam: false,
+});
+
 export const MODE_RULES: Readonly<Record<Mode, Readonly<ModeRules>>> =
   Object.freeze({
     guided: Object.freeze({

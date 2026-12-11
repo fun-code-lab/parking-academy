@@ -5,6 +5,10 @@ import { Session } from './game/session';
 import { installTestHooks } from './game/testHooks';
 import { render, type RenderOverlay } from './render2d/renderer2d';
 import { drawGuidedOverlays } from './render2d/overlays';
+import { drawParkingSensors } from './render2d/sensors';
+import { maxSensorLevel } from './sim/sensors';
+import { createSensorPanel } from './ui/sensorPanel';
+import { SensorBeeper } from './ui/sensorSound';
 import { createHud } from './ui/hud';
 import { Persistence } from './game/persistence';
 import { createRouter } from './ui/router';
@@ -49,8 +53,36 @@ if (canvas && ctx) {
         session.referenceGuide,
         session.guidance,
       );
+      const sensors = session.parkingSensors;
+      if (sensors && session.outcome === null)
+        drawParkingSensors(context, session.simulation.state.pose, sensors);
     },
   ];
+  const sensorPanel = createSensorPanel();
+  const beeper = new SensorBeeper();
+  /** Dashboard panel in the driver view, and the beeps, while driving. */
+  const updateSensors = (demo: boolean): void => {
+    session.sensorsEnabled = progress.preferences.sensors;
+    const sensors = session.parkingSensors;
+    const driving =
+      !demo &&
+      !hud.element.hidden &&
+      !session.paused &&
+      session.outcome === null;
+    if (sensors && driving && session.view === 'first-person') {
+      if (!sensorPanel.element.isConnected)
+        document.body.append(sensorPanel.element);
+      sensorPanel.draw(sensors);
+    } else {
+      sensorPanel.element.remove();
+    }
+    const gear = session.simulation.state.gear;
+    beeper.update(
+      sensors && driving && progress.preferences.sensorSound
+        ? maxSensorLevel(sensors, gear === 'D' ? 'front' : 'rear')
+        : 0,
+    );
+  };
   const view = createViewSwitch(session, canvas, overlays, (error) => {
     console.warn('First-person view unavailable', error);
     hud.setViewUnavailable();
@@ -70,6 +102,7 @@ if (canvas && ctx) {
         render(ctx, session.scenario, session.simulation.state, overlays());
       hud.update();
       router.update();
+      updateSensors(demo);
       fps?.frame(performance.now());
     },
     (action) => {
@@ -92,6 +125,8 @@ if (canvas && ctx) {
       hud.dispose();
       router.dispose();
       view.dispose();
+      sensorPanel.dispose();
+      beeper.dispose();
       fps?.element.remove();
     },
     { once: true },

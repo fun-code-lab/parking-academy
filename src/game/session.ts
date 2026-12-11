@@ -4,6 +4,7 @@ import { diagnose, type Diagnosis } from '../sim/diagnosis';
 import { evaluate, type Evaluation } from '../sim/evaluation';
 import { GuidanceEngine, type GuidanceResult } from '../sim/guidance';
 import { evaluateParking } from '../sim/parking';
+import { readParkingSensors, type SensorReading } from '../sim/sensors';
 import { getReferenceScript } from '../sim/reference/registry';
 import { runScript } from '../sim/reference/runner';
 import type { ScriptResult } from '../sim/reference/types';
@@ -14,6 +15,7 @@ import type { InputFrame, VehicleState } from '../sim/types';
 import {
   MINIMAP_ALLOWED,
   MODE_RULES,
+  SENSORS_ALLOWED,
   type Mode,
   type ModeRules,
   type View,
@@ -33,6 +35,8 @@ export class Session {
   scenario!: Scenario;
   mode!: Mode;
   paused = false;
+  /** Player preference from Settings; exam mode hides the sensors anyway. */
+  sensorsEnabled = true;
   /** Display preference; it survives restarts and scenario loads. */
   view: View = 'top-down';
   collisions = 0;
@@ -63,6 +67,14 @@ export class Session {
   /** FR-22: a top-down minimap accompanies the first-person view, except in exam. */
   get minimapVisible(): boolean {
     return this.view === 'first-person' && MINIMAP_ALLOWED[this.mode];
+  }
+  /** Parking sensor readings, or null when the mode or the player turns them off. */
+  get parkingSensors(): readonly SensorReading[] | null {
+    if (!this.sensorsEnabled || !SENSORS_ALLOWED[this.mode]) return null;
+    return readParkingSensors(
+      this.scenario.obstacles,
+      this.simulation.state.pose,
+    );
   }
   toggleView(): void {
     this.view = this.view === 'top-down' ? 'first-person' : 'top-down';

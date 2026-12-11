@@ -139,6 +139,32 @@ it('renders up to three translated diagnosis messages with parameters', () => {
       ?.textContent,
   ).toBe(t('diag.clean'));
 });
+it('names the obstacle that was hit instead of showing its id', () => {
+  const original = result();
+  const obstacles = original.record.scenario.obstacles;
+  const names = {
+    en: { car: 'a parked car', wall: 'the wall' },
+    es: { car: 'un coche aparcado', wall: 'la pared' },
+  };
+  for (const language of ['en', 'es'] as const) {
+    setLanguage(language);
+    for (const kind of ['car', 'wall'] as const) {
+      const hit = obstacles.find((obstacle) => obstacle.kind === kind);
+      if (!hit) throw new Error(`Missing ${kind}`);
+      const text = createResults(
+        {
+          ...original,
+          diagnosis: [
+            { code: 'diag.collision.forward', params: { obstacle: hit.id } },
+          ],
+        },
+        actions,
+      ).querySelector('li')?.textContent;
+      expect(text).toContain(names[language][kind]);
+      expect(text).not.toContain(hit.id);
+    }
+  }
+});
 it('retry restarts the same scenario and mode', () => {
   setLanguage('en');
   const session = new Session('par-rev-left', 'exam');

@@ -81,6 +81,10 @@
   "hint.complete": "Hold the brake with the wheels straight to finish parking.",
   "hint.corrective.overshoot": "You passed the marker. Stop and move back a little towards it.",
   "hint.corrective.path": "You are too far from the reference path. Stop and return towards it.",
+  "obstacle.car": "a parked car",
+  "obstacle.kerb": "the kerb",
+  "obstacle.wall": "the wall",
+  "obstacle.pole": "a post",
   "diag.clean": "Clean manoeuvre.",
   "diag.collision.forward": "You hit {obstacle} while going forward.",
   "diag.collision.reverse": "You hit {obstacle} while reversing.",
@@ -155,5 +159,8 @@
   "view.firstPerson": "Driver view (V)",
   "view.unavailable": "The driver view needs WebGL, which is not available in this browser.",
   "minimap": "Top-down minimap",
-  "fps": "{fps} FPS"
+  "fps": "{fps} FPS",
+  "settings.sensors": "Parking sensors (guided and practice modes)",
+  "settings.sensorSound": "Parking sensor sound",
+  "sensors.panel": "Parking sensors"
 }

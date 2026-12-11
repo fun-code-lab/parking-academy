@@ -275,7 +275,7 @@ always visible in first-person view, each rendered by an auxiliary camera into
 a low-resolution render target and flipped horizontally like a real mirror.
 
 **FR-24 Rear camera.** In first-person view, selecting `R` shows a rear camera
-overlay (top-right) automatically, even while stopped; selecting `D` hides it.
+overlay (large, centred) automatically, even while stopped; selecting `D` hides it.
 It renders the same 3D scene from the rear bumper with a wide field of view and
 draws: horizontal distance lines at 0.5 m, 1 m and 2 m behind the bumper, and
 dynamic trajectory lines predicted from the current `δ` with the same

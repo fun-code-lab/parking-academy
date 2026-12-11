@@ -12,8 +12,16 @@ import {
 } from 'three';
 import { DEFAULT_VEHICLE_CONFIG, type VehicleConfig } from '../sim/config';
 import type { Pose } from '../sim/types';
-import { headingToYaw, worldToThree } from './driverCamera';
+import { DRIVER_FOV, headingToYaw, worldToThree } from './driverCamera';
 import { disposeObject } from './scene';
+
+/** Share of the view width left free between the two side mirrors. */
+export function widthBetweenSideMirrors(aspect: number): number {
+  const halfView =
+    SIDE_PANE_DEPTH * Math.tan((DRIVER_FOV * Math.PI) / 360) * aspect;
+  // 0.01 is the frame around each pane.
+  return (sidePaneOffset(aspect) - SIDE_PANE.width / 2 - 0.01) / halfView;
+}
 
 export type MirrorName = 'interior' | 'left' | 'right';
 export const MIRROR_NAMES: readonly MirrorName[] = Object.freeze([
@@ -58,6 +66,22 @@ interface MirrorSpec {
 
 const SIDE_TOE = 0.14;
 const SIDE_LATERAL_CLEARANCE = 0.08;
+/** Side panes sit high enough to stay clear of the bottom-left minimap. */
+const SIDE_PANE = Object.freeze({ width: 0.32, height: 0.16 });
+const SIDE_PANE_DEPTH = 0.65;
+/** Furthest the side panes go from the middle of the view on wide screens. */
+const SIDE_PANE_REACH = 0.72;
+const SIDE_PANE_EDGE_GAP = 0.03;
+
+/** Sideways position of the side panes so they stay on screen at `aspect`. */
+export function sidePaneOffset(aspect: number): number {
+  const halfView =
+    SIDE_PANE_DEPTH * Math.tan((DRIVER_FOV * Math.PI) / 360) * aspect;
+  return Math.min(
+    SIDE_PANE_REACH,
+    halfView - SIDE_PANE.width / 2 - SIDE_PANE_EDGE_GAP,
+  );
+}
 
 function specs(vehicle: VehicleConfig): readonly MirrorSpec[] {
   const side = vehicle.width / 2 + SIDE_LATERAL_CLEARANCE;
@@ -70,8 +94,8 @@ function specs(vehicle: VehicleConfig): readonly MirrorSpec[] {
       toe: 0,
       fov: 22,
       target: INTERIOR_MIRROR_MAX_SIZE,
-      pane: { width: 0.36, height: 0.09 },
-      paneCentre: { x: 0.3, y: 0.27, z: -0.6 },
+      pane: { width: 0.48, height: 0.12 },
+      paneCentre: { x: 0, y: 0.31, z: -0.6 },
     },
     {
       name: 'left',
@@ -81,8 +105,8 @@ function specs(vehicle: VehicleConfig): readonly MirrorSpec[] {
       toe: SIDE_TOE,
       fov: 32,
       target: SIDE_MIRROR_MAX_SIZE,
-      pane: { width: 0.24, height: 0.12 },
-      paneCentre: { x: -0.66, y: -0.12, z: -0.65 },
+      pane: SIDE_PANE,
+      paneCentre: { x: -SIDE_PANE_REACH, y: 0.08, z: -SIDE_PANE_DEPTH },
     },
     {
       name: 'right',
@@ -92,8 +116,8 @@ function specs(vehicle: VehicleConfig): readonly MirrorSpec[] {
       toe: -SIDE_TOE,
       fov: 32,
       target: SIDE_MIRROR_MAX_SIZE,
-      pane: { width: 0.24, height: 0.12 },
-      paneCentre: { x: 0.66, y: -0.12, z: -0.65 },
+      pane: SIDE_PANE,
+      paneCentre: { x: SIDE_PANE_REACH, y: 0.08, z: -SIDE_PANE_DEPTH },
     },
   ];
 }
@@ -124,6 +148,8 @@ export interface Mirrors {
   readonly mirrors: readonly Mirror[];
   /** Name and last render tick of each mirror, for the test hook. */
   readonly status: readonly MirrorStatus[];
+  /** Keep the side panes inside a view of the given width / height. */
+  layout(aspect: number): void;
   /** Move the three mirror cameras to the car's pose. */
   update(pose: Readonly<Pose>): void;
   /** Render every mirror camera into its target, then restore the target. */
@@ -166,6 +192,7 @@ export function createMirrors(
   const frameMaterial = new MeshBasicMaterial({ color: '#15171a' });
   const mirrors: Mirror[] = [];
   const bySpec = new Map<Mirror, MirrorSpec>();
+  const sideMounts: { side: number; parts: Mesh[] }[] = [];
 
   for (const spec of specs(vehicle)) {
     const target = new WebGLRenderTarget(spec.target.width, spec.target.height);
@@ -198,6 +225,8 @@ export function createMirrors(
       spec.paneCentre.z - 0.004,
     );
     group.add(frame, pane);
+    if (spec.name !== 'interior')
+      sideMounts.push({ side: Math.sign(spec.left), parts: [frame, pane] });
 
     const mirror: Mirror = {
       name: spec.name,
@@ -219,6 +248,12 @@ export function createMirrors(
         name,
         lastRenderTick,
       }));
+    },
+    layout(aspect) {
+      const offset = sidePaneOffset(aspect);
+      // The car's left is the left of the driver's view (negative x).
+      for (const { side, parts } of sideMounts)
+        for (const part of parts) part.position.x = -side * offset;
     },
     update(pose) {
       for (const mirror of mirrors) {
