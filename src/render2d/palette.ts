@@ -6,8 +6,11 @@ export const palette = Object.freeze({
   carOutline: '#101820',
   windscreen: '#d8edf5',
   wheel: '#111318',
-  parkedCar: '#9098a0',
-  kerb: '#c4c6c8',
-  wall: '#747b82',
-  pole: '#e1e3e5',
+  // Each kind of obstacle has its own hue so none blends into the asphalt.
+  parkedCar: '#3f9a72',
+  kerb: '#f2efe6',
+  wall: '#cf8049',
+  wallCap: '#f6e3bd',
+  pavement: '#b7ae9b',
+  pole: '#f08c1c',
 });

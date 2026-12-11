@@ -84,8 +84,10 @@ export function createHud(
     bar.setAttribute('aria-label', t('steering'));
     restart.textContent = t('restart');
     finish.textContent = t('finish');
-    view.textContent = t('view.firstPerson');
-    view.setAttribute('aria-pressed', String(session.view === 'first-person'));
+    // The label names the view the button switches to.
+    view.textContent = t(
+      session.view === 'first-person' ? 'view.topDown' : 'view.firstPerson',
+    );
     view.disabled = !viewAvailable;
     if (viewAvailable) view.removeAttribute('title');
     else view.title = t('view.unavailable');

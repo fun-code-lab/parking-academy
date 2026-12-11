@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { DEFAULT_VEHICLE_CONFIG, type VehicleConfig } from '../sim/config';
 import type { Pose } from '../sim/types';
+import { OWN_BODY_LAYER } from './carModel';
 import { DRIVER_FOV, headingToYaw, worldToThree } from './driverCamera';
 import { disposeObject } from './scene';
 
@@ -207,6 +208,8 @@ export function createMirrors(
     );
     camera.name = `mirror-camera-${spec.name}`;
     camera.rotation.order = 'YXZ';
+    // The side mirrors show the flank of the player's own car.
+    if (spec.name !== 'interior') camera.layers.enable(OWN_BODY_LAYER);
 
     const pane = new Mesh(
       new PlaneGeometry(spec.pane.width, spec.pane.height),

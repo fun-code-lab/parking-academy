@@ -10,10 +10,12 @@ export const PREFERENCES_KEY = 'parkingAcademy.preferences.v1';
 export interface Preferences {
   sensors: boolean;
   sensorSound: boolean;
+  collisionSound: boolean;
 }
 const defaultPreferences = (): Preferences => ({
   sensors: true,
   sensorSound: true,
+  collisionSound: true,
 });
 export interface BestResult extends Evaluation {
   readonly date: string;
@@ -95,7 +97,7 @@ export class Persistence {
       const raw = storage.getItem(PREFERENCES_KEY);
       const parsed: unknown = raw === null ? null : JSON.parse(raw);
       if (!object(parsed)) return;
-      for (const key of ['sensors', 'sensorSound'] as const)
+      for (const key of ['sensors', 'sensorSound', 'collisionSound'] as const)
         if (typeof parsed[key] === 'boolean') this.prefs[key] = parsed[key];
     } catch {
       /* Corrupt preferences use defaults. */

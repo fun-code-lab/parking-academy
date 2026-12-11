@@ -295,3 +295,22 @@ test('steering names the side and Finish gives up the attempt', () => {
     hud.dispose();
   }
 });
+
+test('the view button names the view it switches to', () => {
+  const session = new Session();
+  const hud = createHud(session, vi.fn(), vi.fn());
+  const button = hud.element.querySelector('[data-action="toggleView"]');
+  try {
+    setLanguage('es');
+    hud.update();
+    expect(button?.textContent).toBe(es['view.firstPerson']);
+    session.toggleView();
+    hud.update();
+    expect(button?.textContent).toBe(es['view.topDown']);
+    session.toggleView();
+    hud.update();
+    expect(button?.textContent).toBe(es['view.firstPerson']);
+  } finally {
+    hud.dispose();
+  }
+});

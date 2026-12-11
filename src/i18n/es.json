@@ -157,10 +157,12 @@
   "steeringLeft": "izquierda {percent} %",
   "steeringRight": "derecha {percent} %",
   "view.firstPerson": "Vista del conductor (V)",
+  "view.topDown": "Vista desde arriba (V)",
   "view.unavailable": "La vista del conductor necesita WebGL, que no está disponible en este navegador.",
   "minimap": "Minimapa cenital",
   "fps": "{fps} FPS",
   "settings.sensors": "Sensores de aparcamiento (modos guiado y práctica)",
   "settings.sensorSound": "Sonido de los sensores",
+  "settings.collisionSound": "Sonido de las colisiones",
   "sensors.panel": "Sensores de aparcamiento"
 }

@@ -23,6 +23,23 @@ const loadThree: FirstPersonLoader = async (canvas) => {
   return module.createRenderer3d(canvas);
 };
 
+/** The side mirrors end this far down the driver view (0 = top). */
+export const SIDE_MIRROR_BOTTOM_SHARE = 0.52;
+/** Outer height of the tallest bottom panel and its distance to the edge. */
+const PANEL_HEIGHT = 194;
+const PANEL_MARGIN = 16;
+const MIN_PANEL_SCALE = 0.4;
+
+/**
+ * Size factor for the minimap and the sensor panel, so that in a short window
+ * they stay below the side mirrors instead of covering them.
+ */
+export function panelScale(viewHeight: number): number {
+  if (viewHeight <= 0) return 1;
+  const room = viewHeight * (1 - SIDE_MIRROR_BOTTOM_SHARE) - PANEL_MARGIN;
+  return Math.min(1, Math.max(MIN_PANEL_SCALE, room / PANEL_HEIGHT));
+}
+
 /**
  * Owns the WebGL canvas and the minimap. `render(active)` draws the
  * first-person frame and returns true, or returns false so the caller draws
@@ -99,6 +116,11 @@ export function createViewSwitch(
     shown = true;
     const state = session.simulation.state;
     renderer.render(session.scenario, state);
+    // Both panels read this property; see style.css.
+    const root = document.documentElement.style;
+    const scale = panelScale(canvas3d.clientHeight).toFixed(3);
+    if (root.getPropertyValue('--panel-scale') !== scale)
+      root.setProperty('--panel-scale', scale);
     if (session.minimapVisible) {
       if (!minimap.isConnected) canvas3d.after(minimap);
       minimap.setAttribute('aria-label', t('minimap'));

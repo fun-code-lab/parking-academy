@@ -110,6 +110,37 @@ describe('scenario templates', () => {
     );
   });
 
+  it('angled bays end at a kerb that a long overshoot collides with', () => {
+    for (const scenario of listScenarios().filter(
+      (item) => item.manoeuvre === 'angled',
+    )) {
+      const kerb = scenario.obstacles.find((item) => item.kind === 'kerb');
+      if (!kerb) throw new Error('Missing angled kerb');
+      const polygon = scenario.target.polygon;
+      const theta = scenario.target.requiredHeading;
+      const centre = {
+        x: polygon.reduce((sum, p) => sum + p.x, 0) / polygon.length,
+        y: polygon.reduce((sum, p) => sum + p.y, 0) / polygon.length,
+      };
+      // Rear axle position for a car centred in the bay, then pushed deeper.
+      const into = scenario.entry === 'forward' ? 1 : -1;
+      const hits = (deeper: number) =>
+        obbIntersects(
+          carObb(
+            {
+              x: centre.x + (into * deeper - 1.35) * Math.cos(theta),
+              y: centre.y + (into * deeper - 1.35) * Math.sin(theta),
+              theta,
+            },
+            DEFAULT_VEHICLE_CONFIG,
+          ),
+          kerb,
+        );
+      expect(hits(0)).toBe(false);
+      expect(hits(1.5)).toBe(true);
+    }
+  });
+
   it('uses the default bay dimensions and entry headings', () => {
     for (const scenario of listScenarios().filter(
       (item) => item.side === 'right',

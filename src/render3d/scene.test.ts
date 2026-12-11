@@ -1,10 +1,29 @@
-import { BoxGeometry, CylinderGeometry, Mesh } from 'three';
-import { expect, test } from 'vitest';
+import {
+  BoxGeometry,
+  Color,
+  CylinderGeometry,
+  InstancedMesh,
+  Matrix4,
+  Quaternion,
+  Mesh,
+  Vector3,
+  type MeshStandardMaterial,
+  type PlaneGeometry,
+} from 'three';
+import { expect, test, vi } from 'vitest';
 import { DEFAULT_VEHICLE_CONFIG } from '../sim/config';
 import { getScenario, listScenarios } from '../sim/scenario/catalog';
 import type { Scenario } from '../sim/scenario/types';
 import { carObb } from '../sim/vehicle/kinematics';
-import { OBSTACLE_HEIGHT, PLAYER_HEIGHT, buildScene } from './scene';
+import { palette } from '../render2d/palette';
+import { DRIVER_EYE } from './driverCamera';
+import { ASPHALT_TILE, createAsphaltTexture } from './environment';
+import {
+  OBSTACLE_HEIGHT,
+  PLAYER_HEIGHT,
+  SHADOW_HEIGHT,
+  buildScene,
+} from './scene';
 
 test('builds one mesh per obstacle with matching size and position', () => {
   for (const scenario of listScenarios()) {
@@ -99,4 +118,123 @@ test('scene has painted lines, target outline, lights and a movable player body'
   expect(world.player.position.z).toBeCloseTo(-body.cy, 12);
   expect(world.player.rotation.y).toBeCloseTo(0.7, 12);
   world.dispose();
+});
+
+test('scene has a sky, textured asphalt and a shadow under every car', () => {
+  const scenario = getScenario('par-rev-right');
+  const world = buildScene(scenario);
+  const sky = world.scene.getObjectByName('sky');
+  expect(sky).toBeInstanceOf(Mesh);
+  const ground = world.scene.getObjectByName('ground');
+  if (!(ground instanceof Mesh)) throw new Error('no ground');
+  const material = ground.material as MeshStandardMaterial;
+  const asphalt = material.map;
+  if (!asphalt) throw new Error('ground has no texture');
+  const geometry = ground.geometry as PlaneGeometry;
+  expect(asphalt.repeat.x).toBeCloseTo(
+    geometry.parameters.width / ASPHALT_TILE,
+    9,
+  );
+
+  const cars = scenario.obstacles.filter((obstacle) => obstacle.kind === 'car');
+  const shadows = world.scene.getObjectByName('shadows');
+  expect(shadows?.children).toHaveLength(cars.length);
+  for (const car of cars) {
+    const shadow = world.scene.getObjectByName(`shadow:${car.id}`);
+    expect(shadow?.position.toArray()).toEqual([
+      car.cx,
+      SHADOW_HEIGHT,
+      -car.cy,
+    ]);
+  }
+  world.updatePlayer({ x: 1, y: 2, theta: 0.3 });
+  world.scene.updateMatrixWorld(true);
+  const own = world.scene.getObjectByName('player-shadow');
+  expect(own?.getWorldPosition(new Vector3()).y).toBeCloseTo(SHADOW_HEIGHT, 9);
+
+  const released = vi.fn();
+  asphalt.addEventListener('dispose', released);
+  world.dispose();
+  expect(released).toHaveBeenCalledTimes(1);
+});
+
+test('the asphalt grain is the same on every build', () => {
+  const first = createAsphaltTexture(10, 10);
+  const second = createAsphaltTexture(10, 10);
+  expect(first.image.data).toEqual(second.image.data);
+  first.dispose();
+  second.dispose();
+});
+
+test('walls rise above the driver eye and carry a cap', () => {
+  expect(OBSTACLE_HEIGHT.wall).toBeGreaterThan(DRIVER_EYE.height);
+  const scenario = getScenario('perp-rev-right');
+  const world = buildScene(scenario);
+  for (const wall of scenario.obstacles.filter((o) => o.kind === 'wall'))
+    expect(world.scene.getObjectByName(`cap:${wall.id}`)).toBeInstanceOf(Mesh);
+  world.dispose();
+});
+
+test('the pavement lies behind the kerb on both sides of the road', () => {
+  for (const [id, sign] of [
+    ['par-rev-right', -1],
+    ['par-rev-left', 1],
+  ] as const) {
+    const scenario = getScenario(id);
+    const kerb = scenario.obstacles.find((o) => o.kind === 'kerb');
+    if (!kerb) throw new Error('no kerb');
+    const world = buildScene(scenario);
+    const slab = world.scene.getObjectByName(`pavement:${kerb.id}`);
+    // World y maps to −z; the slab is further from the road than the kerb.
+    expect(-(slab?.position.z ?? 0) * sign).toBeGreaterThan(kerb.cy * sign);
+    world.dispose();
+  }
+});
+
+test('asphalt, walls, kerbs and cars have clearly different colours', () => {
+  const kinds = ['asphalt', 'wall', 'kerb', 'parkedCar', 'player'] as const;
+  const rgb = (hex: string) => new Color(hex);
+  for (const a of kinds)
+    for (const b of kinds) {
+      if (a >= b) continue;
+      const x = rgb(palette[a]);
+      const y = rgb(palette[b]);
+      const distance = Math.hypot(x.r - y.r, x.g - y.g, x.b - y.b);
+      expect(distance, `${a} vs ${b}`).toBeGreaterThan(0.2);
+    }
+});
+
+test('parallel and angled scenarios get a street clear of the parking area', () => {
+  for (const scenario of listScenarios()) {
+    const world = buildScene(scenario);
+    const street = world.scene.getObjectByName('street');
+    if (scenario.manoeuvre === 'perpendicular') {
+      expect(street).toBeUndefined();
+      world.dispose();
+      continue;
+    }
+    // One instanced mesh, so one draw call, for each kind of object.
+    expect(street?.children.map((child) => child.name)).toEqual([
+      'buildings',
+      'trunks',
+      'crowns',
+      'far-pavement',
+      'centre-line',
+    ]);
+    const buildings = street?.getObjectByName('buildings');
+    if (!(buildings instanceof InstancedMesh)) throw new Error('no buildings');
+    const matrix = new Matrix4();
+    const position = new Vector3();
+    const scale = new Vector3();
+    for (let i = 0; i < buildings.count; i++) {
+      buildings.getMatrixAt(i, matrix);
+      matrix.decompose(position, new Quaternion(), scale);
+      const nearEdge = -position.z - scale.z / 2;
+      const farEdge = -position.z + scale.z / 2;
+      expect(
+        farEdge < scenario.bounds.minY || nearEdge > scenario.bounds.maxY,
+      ).toBe(true);
+    }
+    world.dispose();
+  }
 });
