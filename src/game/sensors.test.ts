@@ -42,6 +42,7 @@ describe('preferences', () => {
     expect(new Persistence().preferences).toEqual({
       sensors: true,
       sensorSound: true,
+      collisionSound: true,
     });
   });
 
@@ -52,6 +53,7 @@ describe('preferences', () => {
     expect(new Persistence().preferences).toEqual({
       sensors: true,
       sensorSound: false,
+      collisionSound: true,
     });
     localStorage.setItem(
       PREFERENCES_KEY,

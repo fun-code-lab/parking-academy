@@ -71,12 +71,14 @@ While driving, the top bar shows:
 - speed, gear (D or R), elapsed time and number of collisions;
 - the steering position, as text, as a wheel icon and as a bar that grows from
   the centre towards the side you are steering;
-- **Pause**, **Restart**, **Finish** and **Driver view** buttons.
+- **Pause**, **Restart** and **Finish** buttons, and a view button that reads
+  **Driver view** or **Top-down view**, whichever it switches to.
 
 **Finish** gives up the current attempt and shows the results.
 
 The space you must park in is highlighted with a dashed outline and stripes.
-Your car is blue, and the light band across it marks the front end.
+Your car is blue, and the light band across it marks the front end. Parked cars are green, walls are orange with a light
+top edge, and kerbs are white. In the driver view, other cars have pale headlights at the front and red lights at the back.
 
 ## 4. Game modes
 
@@ -139,6 +141,8 @@ Always start by looking at where the target space is.
 7. Straighten the wheel when the car is parallel to the kerb.
 8. Move forward slightly to centre the car.
 
+A kerb runs behind the angled spaces: going too far in counts as a collision.
+
 ### Angled parking, forward
 
 1. Drive along the aisle to the turning marker.
@@ -169,7 +173,7 @@ The attempt then ends by itself.
 ### Collisions
 
 If you hit a parked car, a wall or a kerb, your car stops and the collision is
-counted. You can drive away again.
+counted, and you hear a soft thud. You can drive away again.
 
 ### Parking sensors
 
@@ -245,6 +249,8 @@ Both let you pause, restart, play at 0.5×, 1× or 2×, and drag the position ba
 
 Press **V** to drive from the driver's seat. Press it again to return.
 
+- In small windows the minimap and the sensor panel shrink, so the mirrors stay
+  visible.
 - The steering wheel turns with your input.
 - The interior mirror and both side mirrors are live.
 - The **rear camera** appears large in the middle of the screen when you select R, even while
@@ -263,9 +269,9 @@ Your best result for each scenario and mode appears in the scenario list. The
 language, last mode and best results are saved in your browser only; nothing is
 sent anywhere.
 
-In **Settings** you can change the language, turn the parking sensors or their
-sound on and off, or **Reset progress** (the language and sensor settings are
-kept).
+In **Settings** you can change the language, turn the parking sensors, their
+sound or the collision sound on and off, or **Reset progress** (the language,
+sensor and sound settings are kept).
 
 ## 11. Troubleshooting
 

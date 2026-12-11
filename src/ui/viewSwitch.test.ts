@@ -1,7 +1,15 @@
 // @vitest-environment happy-dom
+import { Vector3 } from 'three';
 import { expect, test, vi } from 'vitest';
 import { Session } from '../game/session';
-import { createViewSwitch, type FirstPersonRenderer } from './viewSwitch';
+import { createDriverCamera } from '../render3d/driverCamera';
+import { createMirrors } from '../render3d/mirrors';
+import {
+  createViewSwitch,
+  panelScale,
+  SIDE_MIRROR_BOTTOM_SHARE,
+  type FirstPersonRenderer,
+} from './viewSwitch';
 
 function setup(loader: () => Promise<FirstPersonRenderer>) {
   document.body.replaceChildren();
@@ -129,4 +137,32 @@ test('releases the 3D resources on leaving the view and rebuilds them on return'
   }
   expect(loader).toHaveBeenCalledTimes(3);
   view.dispose();
+});
+
+test('the bottom panels shrink so they never reach the side mirrors', () => {
+  expect(panelScale(0)).toBe(1);
+  expect(panelScale(600)).toBe(1);
+  for (const height of [240, 300, 360, 420]) {
+    const scale = panelScale(height);
+    expect(scale).toBeLessThan(1);
+    // Panel top, from the top of the view, stays below the mirrors.
+    expect(height - 16 - 194 * scale).toBeGreaterThanOrEqual(
+      height * SIDE_MIRROR_BOTTOM_SHARE - 1e-9,
+    );
+  }
+});
+
+test('the assumed mirror position matches where the mirrors really are', () => {
+  const camera = createDriverCamera(1);
+  const mirrors = createMirrors();
+  camera.add(mirrors.group);
+  camera.updateMatrixWorld(true);
+  for (const mirror of mirrors.mirrors.filter((m) => m.name !== 'interior')) {
+    // Bottom of the pane plus its 1 cm frame, projected onto the screen.
+    const point = mirror.pane.localToWorld(new Vector3(0, -0.09, 0));
+    const share = (1 - point.project(camera).y) / 2;
+    expect(share).toBeLessThanOrEqual(SIDE_MIRROR_BOTTOM_SHARE);
+    expect(share).toBeGreaterThan(SIDE_MIRROR_BOTTOM_SHARE - 0.03);
+  }
+  mirrors.dispose();
 });

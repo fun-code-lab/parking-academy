@@ -31,7 +31,7 @@ trajectory correctly) so that what the player learns transfers to a real car.
 - Mobile and touch input, gamepads.
 - Traffic, pedestrians, weather, day/night.
 - Engine, clutch, manual gearbox, tyre or suspension physics.
-- Realistic sound (no sound at all in v1).
+- Realistic sound (only synthesised sensor beeps and a collision thud).
 - Backend, accounts, online leaderboards, analytics.
 - External 3D models or image assets: everything is drawn from code.
 - A geometric path planner. Reference manoeuvres are hand-written scripts from a
@@ -152,7 +152,8 @@ Restart buttons. The HUD never covers the target spot.
   entries, nose in for forward entries), start pose, manoeuvre type, guidance
   steps (FR-12), and an optional spot-type rule (parallel: kerb distance).
 - Default geometry (configurable): perpendicular spot 2.5 × 5.0 m, aisle 6.0 m;
-  parallel spot 6.0 × 2.2 m with a kerb; angled spot 45°, 2.5 m wide, 5.0 m deep.
+  parallel spot 6.0 × 2.2 m with a kerb; angled spot 45°, 2.5 m wide, 5.0 m deep,
+  with a kerb behind the bays.
   Each target spot is bounded by parked cars on both sides (front and back for
   parallel).
 
@@ -264,7 +265,7 @@ resets the attempt immediately.
 
 **FR-22 First-person view.** Key `V` and a HUD toggle switch between the
 top-down view and a 3D first-person view built with Three.js from the same
-scenario data (boxes, planes, cylinders; no external models). The driver camera
+scenario data (boxes, planes, cylinders and car shapes built in code; no external models). The driver camera
 sits at eye height (≈ 1.2 m) on the driver side and follows the simulation
 pose. A minimal interior is drawn: dashboard and a steering wheel that rotates
 by `δ × steeringRatio` (default ratio 15). In guided and practice modes a small

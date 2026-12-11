@@ -157,10 +157,12 @@
   "steeringLeft": "left {percent} %",
   "steeringRight": "right {percent} %",
   "view.firstPerson": "Driver view (V)",
+  "view.topDown": "Top-down view (V)",
   "view.unavailable": "The driver view needs WebGL, which is not available in this browser.",
   "minimap": "Top-down minimap",
   "fps": "{fps} FPS",
   "settings.sensors": "Parking sensors (guided and practice modes)",
   "settings.sensorSound": "Parking sensor sound",
+  "settings.collisionSound": "Collision sound",
   "sensors.panel": "Parking sensors"
 }

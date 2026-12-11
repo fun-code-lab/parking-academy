@@ -67,14 +67,26 @@ export function createAngledRight(
         }),
       };
     }),
-    obstacles: [-1, 1].map((side) => ({
-      id: side < 0 ? 'neighbour-before' : 'neighbour-after',
-      kind: 'car',
-      cx: side * spacing,
-      cy,
-      halfL: DEFAULT_VEHICLE_CONFIG.length / 2,
-      halfW: DEFAULT_VEHICLE_CONFIG.width / 2,
-      theta,
-    })),
+    obstacles: [
+      ...[-1, 1].map((side) => ({
+        id: side < 0 ? 'neighbour-before' : 'neighbour-after',
+        kind: 'car' as const,
+        cx: side * spacing,
+        cy,
+        halfL: DEFAULT_VEHICLE_CONFIG.length / 2,
+        halfW: DEFAULT_VEHICLE_CONFIG.width / 2,
+        theta,
+      })),
+      // Along the back ends of the bays, as far as the deepest bay corner.
+      {
+        id: 'outer-kerb',
+        kind: 'kerb',
+        cx: 0,
+        cy: 2 * cy - 0.1,
+        halfL: extent,
+        halfW: 0.1,
+        theta: 0,
+      },
+    ],
   };
 }

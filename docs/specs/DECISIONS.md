@@ -597,3 +597,68 @@ next number.
 - **Validation:** Full unit suite; browser check at 1357x663.
 - **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
 - **Affects:** driver view layout, FR-24.
+
+### #68 - Procedural scenery in the driver view
+- **Date:** 2026-12-11
+- **Context:** User request: start with the cheap ways of making the 3D backgrounds more realistic.
+- **Decision:** `src/render3d/environment.ts` generates everything in code, so no image files or requests are added (NFR-1): a sky dome with vertex colours (radius 150 m, inside the 200 m far plane of the mirror and rear cameras), a deterministic 256x256 asphalt grain texture repeated every 3 m (a little lighter than the 2D asphalt, so shadows read), and soft contact shadows (shared 64x64 alpha map, 0.3 m beyond the footprint) under parked cars and the player. No real-time shadow maps. The top-down view is unchanged. `World3d.dispose` releases the two textures.
+- **Alternatives:** Image textures (assets and licences to manage); shadow maps (extra render passes in a view already drawn up to five times per frame).
+- **Validation:** Two new scene tests; full unit and E2E suites; screenshots in Chromium. Frame rate on a real GPU is still unmeasured (#62).
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
+- **Affects:** driver view, mirrors and rear camera.
+
+### #69 - Contrasting colours and taller walls
+- **Date:** 2026-12-11
+- **Context:** User request: asphalt and walls looked alike, and in some car parks the sky showed where a wall stood.
+- **Decision:** In the shared palette parked cars are green, walls orange, kerbs near-white and poles orange, so the top-down view, minimap and driver view match. Walls are 1.8 m high (was 1.0 m in #58), above the 1.2 m eye height, with a light cap. In parallel scenarios a visual-only pavement lies behind the kerb. Collision geometry and scoring are unchanged.
+- **Validation:** Three new scene tests; full unit and E2E suites; Chromium screenshots of perpendicular and parallel scenarios.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
+- **Affects:** palette, 3D scene.
+
+### #70 - Street scenery in parallel scenarios
+- **Date:** 2026-12-11
+- **Context:** User request: something cheap behind the parallel parking lane instead of open sky, looking like a street.
+- **Decision:** `src/render3d/street.ts` adds buildings on both sides, trees on the near pavement, the far pavement and a dashed centre line, in the driver view of the parallel scenarios only. Five instanced meshes (one draw call each per view) and one 64x64 facade texture generated in code. Purely visual: no collision, no sensor reading. Buildings stand outside the scenario bounds; a car driven far off the road would pass through the far side.
+- **Validation:** New scene test (instancing and clearance from the bounds); full unit and E2E suites; Chromium screenshot.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
+- **Affects:** driver view, mirrors and rear camera.
+
+### #71 - Street scenery in angled scenarios too
+- **Date:** 2026-12-11
+- **Context:** User request: apply the street of #70 to angled parking.
+- **Decision:** The street starts at the back of the angled bays. Angled bays have no kerb, so the near pavement is flat (no raised edge that would suggest something to collide with) and the dashed line runs along the far side of the aisle. Still purely visual; perpendicular car parks keep their walls and no street.
+- **Validation:** Street test covers all parallel and angled scenarios; full unit and E2E suites; Chromium screenshot.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
+- **Affects:** driver view of angled scenarios.
+
+### #72 - Colliding kerb behind angled bays
+- **Date:** 2026-12-11
+- **Context:** User request, after #71 left the angled bays with nothing to collide with at the back.
+- **Decision:** Angled scenarios get an `outer-kerb` obstacle (0.2 m wide) just behind the deepest bay corner. A correctly parked car and the reference manoeuvres stay at least 0.5 m from it. It collides, is read by the sensors and named in diagnoses like the parallel kerb; the parking rules are unchanged. In the driver view angled streets now use the same raised pavement as parallel ones, replacing the flat pavement of #71.
+- **Validation:** New template test; reference runs of the four angled scenarios park with 0 collisions (minimum kerb gap 0.53 m); full unit and E2E suites; Chromium check of a deliberate overshoot.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
+- **Affects:** angled scenarios (simulation), driver view, SPEC geometry.
+
+### #73 - Car-shaped models in the driver view
+- **Date:** 2026-12-11
+- **Context:** User request: cars shaped like cars instead of boxes.
+- **Decision:** `src/render3d/carModel.ts` builds a low-poly car in code (body with wheel arches, windows, roof, wheels, headlights and tail lights) that fills the collision footprint and height exactly. Parts are merged into one vertex-coloured geometry, so each car is still one draw call. A parked car's obstacle mesh stays as its collision box, no longer drawn, with the model as its child. The player's own body is on a layer that only the side mirrors render, which keeps the driver view, interior mirror and rear camera free of it, as with the former box seen from inside. Collisions and scoring are unchanged.
+- **Validation:** New `carModel.test.ts` (footprint, lamps, one mesh per car, layers); full unit and E2E suites; Chromium screenshots of the driver view, mirrors and rear camera.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
+- **Affects:** driver view.
+
+### #74 - View button label and collision sound
+- **Date:** 2026-12-11
+- **Context:** User request: the view button should not say "Driver view" while in it, and collisions should be audible.
+- **Decision:** The button names the view it switches to (`view.topDown` in the driver view) and drops `aria-pressed`, which would contradict a changing label. `src/ui/collisionSound.ts` synthesises a 0.25 s thud (filtered noise plus a falling low tone) with Web Audio, once per new collision, in every mode, silent during demo and replay. A `collisionSound` preference (default on) mutes it; the preference test expects the new key.
+- **Validation:** New HUD and sound tests; full unit and E2E suites; offline render in Chromium (peak 0.49, silent after 0.3 s).
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change; the mute setting is the agent's addition.
+- **Affects:** HUD, settings, preferences.
+
+### #75 - Deeper, louder thud; bottom panels clear of the mirrors
+- **Date:** 2026-12-11
+- **Context:** User request after trying #74; in narrow or short windows the minimap and sensor panel covered the side mirrors.
+- **Decision:** The thud drops from 150-55 Hz to 105-42 Hz with a 750 Hz noise cut-off, 0.3 s long, and more gain (offline peak 0.74, was 0.49; no clipping). Both bottom panels are scaled by `--panel-scale`, computed from the height of the driver view so their top stays below the side mirrors (minimum 0.4).
+- **Validation:** New tests for the scale and for the assumed mirror position; full unit and E2E suites; Chromium at 560x560 and 1100x460.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
+- **Affects:** collision sound, driver view overlays.

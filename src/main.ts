@@ -9,6 +9,7 @@ import { drawParkingSensors } from './render2d/sensors';
 import { maxSensorLevel } from './sim/sensors';
 import { createSensorPanel } from './ui/sensorPanel';
 import { SensorBeeper } from './ui/sensorSound';
+import { CollisionSound } from './ui/collisionSound';
 import { createHud } from './ui/hud';
 import { Persistence } from './game/persistence';
 import { createRouter } from './ui/router';
@@ -60,6 +61,7 @@ if (canvas && ctx) {
   ];
   const sensorPanel = createSensorPanel();
   const beeper = new SensorBeeper();
+  const thud = new CollisionSound();
   /** Dashboard panel in the driver view, and the beeps, while driving. */
   const updateSensors = (demo: boolean): void => {
     session.sensorsEnabled = progress.preferences.sensors;
@@ -103,6 +105,10 @@ if (canvas && ctx) {
       hud.update();
       router.update();
       updateSensors(demo);
+      thud.update(
+        session.collisions,
+        !demo && progress.preferences.collisionSound,
+      );
       fps?.frame(performance.now());
     },
     (action) => {
@@ -127,6 +133,7 @@ if (canvas && ctx) {
       view.dispose();
       sensorPanel.dispose();
       beeper.dispose();
+      thud.dispose();
       fps?.element.remove();
     },
     { once: true },
