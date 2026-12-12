@@ -662,3 +662,11 @@ next number.
 - **Validation:** New tests for the scale and for the assumed mirror position; full unit and E2E suites; Chromium at 560x560 and 1100x460.
 - **Decided by:** agent Claude Code (claude-sonnet-5-5), user-requested change.
 - **Affects:** collision sound, driver view overlays.
+
+### #76 - Bonnet in the driver view
+- **Date:** 2026-12-12
+- **Context:** User report: in parallel parking the collision with the car ahead seemed to happen with a gap left. The footprint and the parked car model match; the driver view showed no own bonnet, with the front bumper 2.35 m ahead of the eye.
+- **Decision:** The interior draws the bonnet (same side profile as the car model, ending at the collision footprint) and a dark cowl between it and the dashboard. Collision geometry, field of view and top-down view are unchanged.
+- **Validation:** New interior tests (bonnet tip on the footprint; at contact it hides the lower part of the car ahead); screenshots at 1 m and 0.02 m.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5), user-approved change.
+- **Affects:** driver view, FR-22.

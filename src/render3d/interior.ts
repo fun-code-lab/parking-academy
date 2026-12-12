@@ -1,13 +1,18 @@
 import {
   BoxGeometry,
   CylinderGeometry,
+  ExtrudeGeometry,
   Group,
   Mesh,
   MeshStandardMaterial,
+  Shape,
   TorusGeometry,
   type Object3D,
 } from 'three';
+import { palette } from '../render2d/palette';
 import { DEFAULT_VEHICLE_CONFIG } from '../sim/config';
+import { bonnetProfile } from './carModel';
+import { DRIVER_EYE } from './driverCamera';
 import { disposeObject } from './scene';
 
 /** Sizes in metres, in camera space: x right, y up, the view looks down −z. */
@@ -20,6 +25,68 @@ const WHEEL_CENTRE = Object.freeze({ x: 0, y: -0.43, z: -0.6 });
 const WHEEL_TILT = -0.9;
 const PILLAR_WIDTH = 0.07;
 const PILLAR_REACH = 0.9;
+/** Underside of the bonnet and cowl, never seen from the driver's seat. */
+const NOSE_BASE = 0.5;
+/** The dark strip between the dashboard and the bonnet, in metres ahead. */
+const COWL = Object.freeze({ from: 0.95, top: 0.9 });
+
+/**
+ * A slab of the car's nose in camera space, from a side profile given as
+ * (metres ahead of the eye, height above the ground).
+ */
+function noseSlab(
+  profile: readonly (readonly [number, number])[],
+  width: number,
+): ExtrudeGeometry {
+  const first = profile[0]?.[0] ?? 0;
+  const last = profile[profile.length - 1]?.[0] ?? 0;
+  const shape = new Shape();
+  shape.moveTo(first, NOSE_BASE);
+  for (const [ahead, up] of profile) shape.lineTo(ahead, up);
+  shape.lineTo(last, NOSE_BASE);
+  const geometry = new ExtrudeGeometry(shape, {
+    depth: width,
+    bevelEnabled: false,
+  });
+  // Ahead becomes −z; the car's centre line is to the right of the driver.
+  geometry.rotateY(Math.PI / 2);
+  geometry.translate(DRIVER_EYE.left - width / 2, -DRIVER_EYE.height, 0);
+  return geometry;
+}
+
+/**
+ * The bonnet, ending where the collision footprint ends, so the driver sees
+ * how far the front of the car reaches.
+ */
+function createBonnet(trim: MeshStandardMaterial): Mesh[] {
+  const { length, width, rearOverhang } = DEFAULT_VEHICLE_CONFIG;
+  // Distance from the eye to the middle of the car.
+  const centre = length / 2 - rearOverhang - DRIVER_EYE.forward;
+  const profile = bonnetProfile(length).map(
+    ([along, up]) => [centre + along, up] as const,
+  );
+  const tip = profile[profile.length - 1];
+  const bonnet = new Mesh(
+    noseSlab(
+      tip ? [...profile, [centre + length / 2, tip[1]]] : profile,
+      width - 0.08,
+    ),
+    new MeshStandardMaterial({ color: palette.player }),
+  );
+  bonnet.name = 'bonnet';
+  const cowl = new Mesh(
+    noseSlab(
+      [
+        [COWL.from, COWL.top],
+        [(profile[0]?.[0] ?? COWL.from) - 0.005, COWL.top],
+      ],
+      width - 0.08,
+    ),
+    trim,
+  );
+  cowl.name = 'cowl';
+  return [bonnet, cowl];
+}
 
 export interface Interior {
   /** Add this group to the driver camera so it moves with the rig. */
@@ -54,6 +121,7 @@ export function createInterior(
   dashboard.name = 'dashboard';
   dashboard.position.set(DASH_CENTRE.x, DASH_CENTRE.y, DASH_CENTRE.z);
   group.add(dashboard);
+  group.add(...createBonnet(trim));
 
   // Windscreen pillars flank the view; they are thin and sit near the edges.
   const pillarGeometry = new BoxGeometry(PILLAR_WIDTH, 1.2, PILLAR_WIDTH);

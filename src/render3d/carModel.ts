@@ -33,6 +33,19 @@ const LAMP_DEPTH = 0.02;
 
 type Point = readonly [number, number];
 
+/**
+ * Side profile of the bonnet as (along, up) from the middle of the car, from
+ * the windscreen to the tip of the nose. The driver view draws the same shape.
+ */
+export function bonnetProfile(length: number): readonly Point[] {
+  const end = length / 2 - LAMP_DEPTH;
+  return [
+    [length * 0.2, 0.92],
+    [end - 0.12, 0.74],
+    [end, 0.62],
+  ];
+}
+
 /** Give every vertex one colour, so all the parts can share one material. */
 function tint(source: BufferGeometry, hex: string): BufferGeometry {
   const geometry = source.index ? source.toNonIndexed() : source;
@@ -98,9 +111,8 @@ export function createCarGeometry(
       true,
     );
   body.lineTo(end, SILL);
-  body.lineTo(end, 0.62);
-  body.lineTo(end - 0.12, 0.74);
-  body.lineTo(length * 0.2, 0.92);
+  for (const [along, up] of [...bonnetProfile(length)].reverse())
+    body.lineTo(along, up);
   body.lineTo(-end + 0.12, 0.96);
   body.lineTo(-end, 0.82);
 
