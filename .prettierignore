@@ -9,3 +9,5 @@ AGENTS.md
 CLAUDE.md
 GEMINI.md
 orchestrator.json
+# The orchestrator is copied from the agentic-app-spec skill; keep its files as shipped.
+tools/
