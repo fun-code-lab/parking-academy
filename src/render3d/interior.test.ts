@@ -1,7 +1,13 @@
-import { Box3, Scene, Vector3 } from 'three';
+import { Box3, Raycaster, Scene, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { DEFAULT_VEHICLE_CONFIG } from '../sim/config';
-import { createDriverCamera, updateDriverCamera } from './driverCamera';
+import { carObb } from '../sim/vehicle/kinematics';
+import {
+  createDriverCamera,
+  DRIVER_EYE,
+  updateDriverCamera,
+  worldToThree,
+} from './driverCamera';
 import { attachInterior, createInterior } from './interior';
 
 test('wheel rotation equals delta × steering ratio', () => {
@@ -70,5 +76,51 @@ test('dashboard and wheel stay in the lower 25 % of the screen', () => {
     // NDC y = −0.5 is 25 % up from the bottom edge of the screen.
     expect(top).toBeLessThanOrEqual(-0.5);
   }
+  interior.dispose();
+});
+
+test('the bonnet ends where the collision footprint ends', () => {
+  const camera = createDriverCamera(16 / 9);
+  const interior = createInterior();
+  attachInterior(camera, interior);
+  const scene = new Scene();
+  scene.add(camera);
+  const pose = { x: 0, y: 0, theta: 0 };
+  updateDriverCamera(camera, pose);
+  scene.updateMatrixWorld(true);
+
+  const bonnet = interior.group.getObjectByName('bonnet');
+  if (!bonnet) throw new Error('no bonnet');
+  const box = new Box3().setFromObject(bonnet, true);
+  const footprint = carObb(pose, DEFAULT_VEHICLE_CONFIG);
+  expect(box.max.x).toBeCloseTo(footprint.cx + footprint.halfL, 6);
+  // Three's z is minus the world's y.
+  expect((box.min.z + box.max.z) / 2).toBeCloseTo(-footprint.cy, 6);
+  expect(box.max.y).toBeLessThan(DRIVER_EYE.height);
+  interior.dispose();
+});
+
+test('at contact the bonnet hides the bumper and wheels of the car ahead', () => {
+  const camera = createDriverCamera(16 / 9);
+  const interior = createInterior();
+  attachInterior(camera, interior);
+  const scene = new Scene();
+  scene.add(camera);
+  const pose = { x: 0, y: 0, theta: 0 };
+  updateDriverCamera(camera, pose);
+  scene.updateMatrixWorld(true);
+
+  const footprint = carObb(pose, DEFAULT_VEHICLE_CONFIG);
+  const contact = footprint.cx + footprint.halfL;
+  const eye = camera.getWorldPosition(new Vector3());
+  const hidden = (height: number): boolean => {
+    const point = worldToThree(contact, eye.z * -1, height);
+    const reach = point.distanceTo(eye);
+    const ray = new Raycaster(eye, point.sub(eye).normalize(), 0.05, reach);
+    return ray.intersectObject(interior.group, true).length > 0;
+  };
+  expect(hidden(0.3)).toBe(true);
+  expect(hidden(0.6)).toBe(true);
+  expect(hidden(1)).toBe(false);
   interior.dispose();
 });
