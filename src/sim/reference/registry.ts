@@ -1,5 +1,5 @@
 import { mirrorScript } from './runner';
-import { REFERENCE_SCRIPTS } from './scripts';
+import { CHALLENGE_REFERENCE_SCRIPTS, REFERENCE_SCRIPTS } from './scripts';
 import type { ReferenceScript } from './types';
 
 function copyScript(script: ReferenceScript): ReferenceScript {
@@ -33,5 +33,8 @@ export function createReferenceScriptRegistry(
   };
 }
 
-export const getReferenceScript =
-  createReferenceScriptRegistry(REFERENCE_SCRIPTS);
+/** Normal and challenge (FR-29) references, looked up by `referenceScriptId`. */
+export const getReferenceScript = createReferenceScriptRegistry([
+  ...REFERENCE_SCRIPTS,
+  ...CHALLENGE_REFERENCE_SCRIPTS,
+]);

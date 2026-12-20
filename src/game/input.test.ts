@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { KeyboardInput } from './input';
+import { applyMirrorTilt, type MirrorTiltAction } from './mirrorTilt';
 
 const NEUTRAL = {
   up: false,
@@ -171,5 +172,31 @@ test('dispose removes all listeners and clears controls and actions', () => {
   window.dispatchEvent(new Event('blur'));
   document.dispatchEvent(new Event('visibilitychange'));
   expect(input.sample()).toEqual(NEUTRAL);
+  expect(input.consumeActions()).toEqual([]);
+});
+
+test('tilt keys step the tilt and reset restores the default', () => {
+  let tilt = -10;
+  const press = (code: string) => {
+    expect(key('keydown', code).defaultPrevented).toBe(true);
+    key('keydown', code, true);
+    key('keyup', code);
+    for (const action of input.consumeActions())
+      tilt = applyMirrorTilt(action as MirrorTiltAction, tilt);
+    return tilt;
+  };
+  expect(press('PageDown')).toBe(-13);
+  expect(press('PageDown')).toBe(-16);
+  expect(press('PageDown')).toBe(-19);
+  expect(press('PageDown')).toBe(-20);
+  expect(press('PageDown')).toBe(-20);
+  expect(press('PageUp')).toBe(-17);
+  expect(press('Home')).toBe(-10);
+  for (const expected of [-7, -4, -1, 0, 0])
+    expect(press('PageUp')).toBe(expected);
+  expect(press('Home')).toBe(-10);
+  expect(input.sample()).toEqual(NEUTRAL);
+  input.setEnabled(false);
+  expect(key('keydown', 'Home').defaultPrevented).toBe(false);
   expect(input.consumeActions()).toEqual([]);
 });

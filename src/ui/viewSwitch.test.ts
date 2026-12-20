@@ -159,10 +159,45 @@ test('the assumed mirror position matches where the mirrors really are', () => {
   camera.updateMatrixWorld(true);
   for (const mirror of mirrors.mirrors.filter((m) => m.name !== 'interior')) {
     // Bottom of the pane plus its 1 cm frame, projected onto the screen.
-    const point = mirror.pane.localToWorld(new Vector3(0, -0.09, 0));
+    mirror.pane.geometry.computeBoundingBox();
+    const bottom = mirror.pane.geometry.boundingBox?.min.y ?? 0;
+    const point = mirror.pane.localToWorld(new Vector3(0, bottom - 0.01, 0));
     const share = (1 - point.project(camera).y) / 2;
     expect(share).toBeLessThanOrEqual(SIDE_MIRROR_BOTTOM_SHARE);
     expect(share).toBeGreaterThan(SIDE_MIRROR_BOTTOM_SHARE - 0.03);
   }
   mirrors.dispose();
+});
+
+test('the mirror tilt control sets the saved tilt and follows the driver view', async () => {
+  const renderer = {
+    render: vi.fn(),
+    dispose: vi.fn(),
+    setMirrorTilt: vi.fn(),
+  };
+  const { session, view } = setup(() => Promise.resolve(renderer));
+  const control = () => document.querySelector('.mirror-tilt');
+  session.toggleView();
+  view.render(true);
+  await Promise.resolve();
+  session.loadScenario('perp-rev-right', 'exam');
+  session.view = 'first-person';
+  view.render(true);
+  const press = (action: string) => {
+    const button = control()?.querySelector<HTMLButtonElement>(
+      `button[data-action="${action}"]`,
+    );
+    if (!button) throw new Error(`missing ${action}`);
+    expect(button.getAttribute('aria-label')).toBeTruthy();
+    button.click();
+    view.render(true);
+    return renderer.setMirrorTilt.mock.lastCall?.[0] as unknown;
+  };
+  expect(press('mirrorDown')).toBe(-13);
+  expect(press('mirrorUp')).toBe(-10);
+  expect(press('mirrorUp')).toBe(-7);
+  expect(press('mirrorReset')).toBe(-10);
+  view.render(false);
+  expect(control()).toBeNull();
+  view.dispose();
 });

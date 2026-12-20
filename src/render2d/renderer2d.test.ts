@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { Scenario } from '../sim/scenario/types';
+import { listScenarios } from '../sim/scenario/catalog';
 import { perpRevRight } from '../sim/scenario/templates/perpRev';
 import { fitCamera } from './camera';
 import { createContextMock } from './contextMock';
@@ -61,6 +62,45 @@ describe('renderer2d', () => {
     expect(recording.save.mock.calls).toHaveLength(
       recording.restore.mock.calls.length,
     );
+  });
+
+  it('a pavement is drawn behind every kerb', () => {
+    let kerbs = 0;
+    for (const scenario of listScenarios()) {
+      const { ctx, recording } = createContextMock();
+      const fills: { color: string; x: number; y: number; args: number[] }[] =
+        [];
+      let at = { x: 0, y: 0 };
+      recording.translate.mockImplementation((x: number, y: number) => {
+        at = { x, y };
+      });
+      recording.fillRect.mockImplementation((...args: number[]) => {
+        fills.push({ color: recording.fillStyle, ...at, args });
+      });
+      render(ctx, scenario, state);
+      const slabs = fills.filter((fill) => fill.color === palette.pavement);
+      const expected = scenario.obstacles.filter((o) => o.kind === 'kerb');
+      expect(slabs, scenario.id).toHaveLength(expected.length);
+      for (const [index, kerb] of expected.entries()) {
+        kerbs++;
+        const slab = slabs[index];
+        if (!slab) throw new Error('Missing pavement');
+        const [, y = 0, length = 0, width = 0] = slab.args;
+        expect(length).toBeCloseTo(2 * kerb.halfL);
+        expect(width).toBeGreaterThan(1);
+        // Touches the kerb on the side away from the parking area.
+        const away = Math.sign(
+          kerb.cy - (scenario.bounds.minY + scenario.bounds.maxY) / 2,
+        );
+        expect(slab.x).toBeCloseTo(kerb.cx);
+        expect(slab.y).toBeCloseTo(kerb.cy + away * (kerb.halfW - y));
+        // The kerb is painted over the pavement, not under it.
+        expect(fills.indexOf(slab)).toBeLessThan(
+          fills.findIndex((fill) => fill.color === palette.kerb),
+        );
+      }
+    }
+    expect(kerbs).toBe(listScenarios().length);
   });
 
   it('draws white spot lines and a patterned target', () => {

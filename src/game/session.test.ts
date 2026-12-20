@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { Session } from './session';
 import { getReferenceScript } from '../sim/reference/registry';
 import { runScript } from '../sim/reference/runner';
-import { listScenarios } from '../sim/scenario/catalog';
+import { getScenario, listScenarios } from '../sim/scenario/catalog';
 import { replayAttempt } from '../sim/attempt/recorder';
 import { GameLoop } from './loop';
 import type { Action } from './input';
@@ -370,5 +370,19 @@ test('V toggles view; exam hides the minimap', () => {
     session.toggleView();
     expect(session.minimapVisible).toBe(false);
     session.toggleView();
+  }
+});
+
+test('challenge mode loads the challenge geometry with the same target', () => {
+  for (const { id } of listScenarios()) {
+    const practice = new Session(id, 'practice').scenario;
+    const session = new Session(id, 'challenge');
+    expect(session.scenario).toEqual(getScenario(id, { challenge: true }));
+    expect(session.scenario.target).toEqual(practice.target);
+    expect(session.scenario.bounds).not.toEqual(practice.bounds);
+    session.finish();
+    expect(session.result?.mode).toBe('challenge');
+    session.loadScenario(id, 'exam');
+    expect(session.scenario).toEqual(practice);
   }
 });

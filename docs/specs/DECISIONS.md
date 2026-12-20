@@ -670,3 +670,99 @@ next number.
 - **Validation:** New interior tests (bonnet tip on the footprint; at contact it hides the lower part of the car ahead); screenshots at 1 m and 0.02 m.
 - **Decided by:** agent Claude Code (claude-sonnet-5-5), user-approved change.
 - **Affects:** driver view, FR-22.
+
+### #77 - Visible kerbs and pavements
+- **Date:** 2026-12-20
+- **Context:** P8.S1 (FR-26).
+- **Decision:** The back wall of the perpendicular spot row is now a kerb (`outer-kerb`, same 0.2 m footprint, so reference start poses and scripts are unchanged), with three walls left. Both views draw a 2.5 m pavement behind every kerb from one helper (`src/render2d/pavement.ts`). The top-down camera framing is unchanged, so at least its 24 px margin of pavement shows. The pavement colour is darker (`#958d7d`, was `#b7ae9b`) so the near-white kerb stands out from it under the 3D lighting; the far pavement of the street uses the same colour. Perpendicular car parks keep their walls and get no street scenery. The wall count expected by `perpRev.test.ts` changes from four to three walls plus one kerb, as FR-26 requires.
+- **Screenshots:** perpendicular [top-down](screenshots/p8s1-perp-top-down.png), [first-person](screenshots/p8s1-perp-first-person.png); parallel [top-down](screenshots/p8s1-par-top-down.png), [first-person](screenshots/p8s1-par-first-person.png). Perpendicular first-person uses the forward variant, facing the kerb.
+- **Host notes:** the installed Node 20.9.0 cannot run Vite 8, so checks ran with Node 24.24.0. With 16 Vitest workers, `guided has no time limit` and `replay final state equals the attempt final state` exceed the 5 s timeout, also on an untouched copy of HEAD; the full suite passes with `--maxWorkers=8`. `prettier --check` fails on the CRLF checkout (`core.autocrlf=true`) and passes with `--end-of-line auto`.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5) during P8.S1.
+- **Affects:** perpendicular scenarios (collision kind, sensors and diagnoses name a kerb), top-down view, minimap, driver view.
+
+### #78 - Unit suite and lint on the orchestrator host
+- **Date:** 2026-12-20
+- **Context:** The orchestrator rejected P8.S1: `prettier --check` flagged every file of the CRLF checkout (`core.autocrlf=true`). Behind that, two older tests exceeded 5 s with 16 Vitest workers.
+- **Decision:** `.prettierrc` sets `endOfLine: "auto"` (supersedes the `--end-of-line auto` note in #77). Vitest uses half the logical CPUs (`maxWorkers: '50%'`). The guidance off-path check stops at the first reference segment within 1.5 m instead of measuring the whole path every tick (same result, `guided has no time limit` went from 3.3 s to 1.0 s alone). No test, timeout or tolerance changed.
+- **Open:** the host's Node 20.9.0 cannot start Vitest 5 / Vite 8 (they need 22.12 or later; CI uses 24). This needs a change on the host, see STOP.md.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5) during P8.S1.
+- **Affects:** lint, unit test runner, guided mode performance, orchestrated runs.
+
+### #79 - Larger side mirrors pitched down
+- **Date:** 2026-12-20
+- **Context:** P8.S2 (FR-27).
+- **Decision:** Side panes are 0.364x0.182 (was 0.32x0.16, about +29 % area), still 2:1 with 256x128 targets. The side cameras are pitched -10 deg (`SIDE_MIRROR_DEFAULT_PITCH`); the interior mirror stays level and the side `fov` stays 32 deg, as the kerb is already in frame. To keep the rear camera overlay at least 35 % of the width at 4:3, the pane edge gap drops from 0.03 to 0.012 and the overlay gap from 24 to 12 px. The panes move up from y 0.08 to 0.09, so their lower edge stays where it was and `--panel-scale` (#75) is unchanged. In square views the overlay is narrower than before (about 15 % of the width, was 21 %).
+- **Test integrity:** The older test "three mirror cameras look backwards" required every mirror to be level, which FR-27 changes. It now checks the heading on the ground plane with the same limit and the exact vertical component (0 for the interior, the default pitch for the sides). The #75 position test reads the pane bottom from its geometry instead of the old literal half height.
+- **Screenshot:** [right mirror, parked along the kerb in `par-rev-right`](screenshots/p8s2-par-right-mirror.png).
+- **Decided by:** agent Claude Code (claude-sonnet-5-5) during P8.S2.
+- **Affects:** driver view mirrors and rear camera overlay; P8.S3 starts from the default pitch.
+
+### #80 - Mirror tilt control
+- **Date:** 2026-12-20
+- **Context:** P8.S3 (FR-28).
+- **Decision:** Page Up raises the side mirrors, Page Down lowers them, Home restores -10 deg; steps of 3 deg, clamped to 0..-20, so the ends are reached with a shorter last step. The keys act only while driving in the first-person view. The on-screen control (up, current value doubling as reset, down) sits below the inner corner of the right mirror, clear of the rear camera overlay and the bottom panels; its labels and tooltip carry the key help. The tilt is stored under its own key (`parkingAcademy.mirrorTilt.v1`), so progress reset and the boolean preferences are untouched; a stored value outside the range falls back to the default. The game loop now restarts its clock only for pause and restart actions.
+- **Test integrity:** the exact-state assertion in `testHooks.test.ts` gains `mirrorTilt: -10`, the new FR-25 field.
+- **Screenshot:** [lowest tilt, parked in `par-rev-right`](screenshots/p8s3-tilt-lowest.png).
+- **Decided by:** agent Claude Code (claude-sonnet-5-5) during P8.S3.
+- **Affects:** driver view, keyboard controls, test hooks; P8.S4 adds the E2E checks and README controls.
+
+### #81 - P8 E2E and visual check
+- **Date:** 2026-12-20
+- **Context:** P8.S4, the phase-level tests and the manual desktop check.
+- **Decision:** The kerb colour and tilt specs are in `e2e/first-person.spec.ts`. The mirror layout spec is in `e2e/layout.spec.ts`, which now starts Chromium with the same SwiftShader flags as the first-person project so WebGL works without a GPU. It computes the mirror rectangles from `createMirrors` and the driver camera FOV, so no new test hook is needed, and compares them with the real minimap and sensor panel boxes. The kerb spec samples canvas pixels in exam mode, which draws no overlays. The tilt keys are also listed in `USAGE.md`.
+- **Visual and frame-rate check:** headed Chromium at a 1920x1080 viewport with the GPU (ANGLE D3D11, NVIDIA GeForce GT 730), practice mode, `?fps=1`. `par-rev-right`, `perp-rev-right` and `ang-rev-left`, idle and reversing with the rear camera: 56-57 FPS, with one 49 FPS sample as reversing began in `par-rev-right`. It did not recur in 24 further samples of that case (all 56-57), so the 50 FPS criterion is met. Mirrors are readable (each about a fifth of the width) and clear of the panels ([screenshot](screenshots/p8s4-1080p.png)). This also covers the desktop check left open in #62. The check was run by the agent from screenshots and the FPS meter, not by a person.
+- **Validation:** `npm run lint`; `npm test` 603/603; `npm run test:e2e` 49/49 (includes the build).
+- **Decided by:** agent Claude Code (claude-sonnet-5-5) during P8.S4.
+- **Affects:** E2E tests, README, USAGE.
+
+### #82 - Challenge geometry
+- **Date:** 2026-12-20
+- **Context:** P9.S1 (FR-29): a narrower manoeuvring space for each template, target spot unchanged.
+- **Decision:** Each geometry interface gains two optional parameters whose defaults keep the normal scenarios byte-identical: `sideMargin` (free length from the end of the spot row to the bounds ends; defaults 3.75 / 4 / 3 m) and, for parallel and angled, `carsOpposite`. `getScenario(id, { challenge: true })` and `listScenarios({ challenge: true })` build the ten variants from `CHALLENGE_GEOMETRY` (in `catalog.ts`), mirror transform included. Final values, with the normal bounds area for comparison:
+
+  | Template | Aisle | Side margin | Far side | Bounds area |
+  |---|---|---|---|---|
+  | Perpendicular | 6 → 4.5 m | 3.75 → 2.75 m | the car park wall, which follows `aisleWidth` | 220 → 171 m² (−22 %) |
+  | Parallel | 6 → 3.8 m | 4 → 3 m | 4 cars parked along it, 0.8 m apart | 184 → 122 m² (−33 %) |
+  | Angled | 6 → 4 m | 3 → 2 m | 5 cars parked along it, 0.8 m apart | 288 → 218 m² (−24 %) |
+
+  The opposite cars (`opposite-<n>`, kind `car`, 5 m pitch, centred) have their near side exactly on the far bound, so the bounds are the free aisle. Every gap along the far side, ends included, is narrower than the car. No opposite kerb is added: in the driver view a second kerb would build a second street, and the far pavement already sits beyond the cars because the scene bounds include obstacles. Challenge scenarios keep the id, name and target of their normal variant (the mode tells them apart). Their `referenceScriptId` is `<template>-challenge-<side>` (for example `perp-rev-challenge-right`, which the mirror maps to `-left`). P9.S2 registers scripts under these ids. Start poses come from the same formulas (perp-fwd y = aisle − 1.05, angled y = aisle / 2, others unchanged). `config.ts` is untouched.
+- **Solvability:** a throwaway lattice planner (not committed) used `integratePose`, `carObb` and `obbIntersects` with ideal steering (5 steering levels, 0.25 m steps). It kept every corner strictly inside the bounds and finished fully inside the target within 2°. It solved all five right challenge templates from their start poses, with the same number of direction changes as the normal ones (perp-rev 1, perp-fwd 0, par-rev 1, ang-fwd 0, ang-rev 1). With the real steering rate, P9.S2 may need extra shunts, which its rules allow.
+- **Validation:** 42 new tests in `catalog.test.ts` and `mirror.test.ts`; full unit suite 645/645; lint and build.
+- **Decided by:** agent Claude Code (claude-opus-5-5) during P9.S1.
+- **Affects:** scenario catalogue API; P9.S2 (script ids, geometry), P9.S3 (Session loads `{ challenge: true }`; the camera frames the smaller bounds).
+
+### #83 - Challenge reference scripts
+- **Date:** 2026-12-20
+- **Context:** P9.S2 (FR-11, FR-29): a validated reference for each challenge scenario, used by the evaluation, the diagnosis and the demo.
+- **Decision:** Five right-hand scripts in `src/sim/reference/scripts/challenge.ts` (`CHALLENGE_REFERENCE_SCRIPTS`), registered with the normal ones under `<template>-challenge-right`; the registry mirrors them to `-left`, so `getReferenceScript(scenario.referenceScriptId)` returns the challenge reference for every scenario from `getScenario(id, { challenge: true })`. No P9.S1 geometry needed widening. Timings were found with a throwaway search harness (not committed) that ran the real simulation.
+
+  | Template | Challenge manoeuvre | Direction changes (normal → challenge) | Smallest clearance |
+  |---|---|---|---|
+  | Perpendicular reverse | the normal pattern with 84 % lock (38 of 45 steering ticks) and a later stop; full lock passes 0.04 m from the far wall | 1 → 1 | 0.15 m, far wall |
+  | Perpendicular forward | three-point entry: full lock forward, stop, full opposite lock in reverse, stop, half lock forward, stop, straighten, creep in | 0 → 2 | 0.09 m, far wall |
+  | Parallel reverse | the normal script unchanged; the cars opposite stay more than 0.5 m away | 2 → 2 | 0.04 m, rear car (as normal) |
+  | Angled forward | the normal single arc, retimed | 0 → 0 | 0.37 m, kerb |
+  | Angled reverse | the normal pattern with two-thirds lock; full lock swings the bonnet into the cars opposite | 1 → 1 | 0.21 m, car opposite |
+
+  All finish within 0.08 m lateral offset and 0.3° of the required heading. Partial lock is held by releasing the key early. The perpendicular forward entry was the only one that needed shunts; a single arc from the 3.45 m start line clips the neighbour cars, and two-shunt variants that ended in a rolling straighten touched the wall.
+- **Labels and diagnosis:** every steering change the key-event detector sees inside a gear segment is labelled, so a reference attempt diagnoses cleanly. A wheel swing while stopped just before a gear change is left unlabelled. The labelled `START_TURN` then sits on the first driving segment of the new gear, where the detector reports the turn. A player who keeps the lock through the gear change is therefore not told that a straighten is missing. New captions live in the `ref.perpRevChallenge.`, `ref.perpFwdChallenge.` and `ref.angRevChallenge.` namespaces; steps that match the normal manoeuvre reuse its caption.
+- **Not in scope:** the demo and the session still load the normal scenario; P9.S3 passes `{ challenge: true }`.
+- **Validation:** 51 new tests (`scripts.test.ts` 26, `recorder.test.ts` 10, `diagnosis.test.ts` 10, `i18n/reference.test.ts` 5); full unit suite 696/696; lint and build on Node 26.15.1.
+- **Decided by:** agent Claude Code (claude-opus-5-5) during P9.S2.
+- **Affects:** reference registry, i18n captions; P9.S3 (Session and demo with challenge references), P9.S4 (demo E2E parks with the challenge script).
+
+### #84 - Challenge mode selector and demo
+- **Date:** 2026-12-20
+- **Context:** P9.S3 (FR-29). The demo is opened from the scenario list, before a mode is chosen, so the spec does not say when it plays the challenge manoeuvre.
+- **Decision:** The demo follows the saved last mode: it plays the challenge geometry and reference when that mode is `challenge`, and the normal ones otherwise. The one-line description sits under the Challenge button on the mode screen. The results screen shows the attempt mode. Existing tests that list every mode (`modes.test.ts` rules table, `persistence.test.ts` saved results) gained a `challenge` entry. The Settings sensors label still names only guided and practice modes, although sensors also work in challenge: an existing E2E test matches that text.
+- **Decided by:** agent Claude Code (claude-sonnet-5-5) during P9.S3.
+- **Affects:** P9.S4 (choose Challenge in the UI before opening the demo; `loadScenario` in the test hook does not change the saved mode).
+
+### #85 - Challenge E2E, test hook geometry and the manual check
+- **Date:** 2026-12-20
+- **Context:** P9.S4 (FR-29). The phase-level test compares hook bounds and target between Practice and Challenge, but `getState()` (FR-25) exposed neither. The acceptance criterion asks for a manual check, and this autonomous run has no human player.
+- **Decision:** `getState()` also returns `bounds` and `target` (copies of the loaded scenario bounds and target polygon); the expected object in `testHooks.test.ts` gained the two fields. The Challenge specs are in `e2e/modes.spec.ts`, which now starts Chromium with the SwiftShader flags so the minimap can be checked. "No ghost" is checked by counting canvas strokes in the guide colour, with Guided as the control. The README and the user manual describe the mode.
+- **Manual check (done by the agent, not by a human):** (1) All ten challenge scenarios were completed in a Challenge session using only the arrow and brake inputs of the reference scripts (the centring aid replaced by opposite-arrow presses): each ended parked, CORRECT, with 0 collisions. This is a scripted replay, so it shows the manoeuvre is possible with keyboard controls, not how forgiving it is for a person. (2) Practice and Challenge screenshots of the five right-hand templates were compared: parallel and angled are clearly tighter (cars parked opposite); perpendicular is less striking, because the camera zooms to the smaller bounds, although the aisle is 1.5 m narrower. The smallest reference clearances are 0.04 to 0.37 m (#83). **A play session by a person is still recommended** to judge the difficulty, mainly perpendicular forward (three-point entry, 0.09 m from the wall).
+- **Decided by:** agent Claude Code (claude-sonnet-5-5) during P9.S4.
+- **Affects:** FR-25 test hook shape.

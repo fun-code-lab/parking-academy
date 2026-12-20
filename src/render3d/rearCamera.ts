@@ -42,7 +42,7 @@ const GUIDE_HEIGHT = 0.02;
 
 /** Overlay layout in CSS pixels; see `overlayRect`. */
 const OVERLAY_MARGIN = 16;
-const OVERLAY_GAP = 24;
+const OVERLAY_GAP = 12;
 /** The interior mirror fills the view above this share of the height. */
 const OVERLAY_TOP_SHARE = 0.23;
 /** Room the bottom-left minimap takes, mirrored to keep the overlay centred. */

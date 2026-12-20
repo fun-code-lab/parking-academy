@@ -10,6 +10,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { clampMirrorTilt, MIRROR_TILT } from '../game/mirrorTilt';
 import { DEFAULT_VEHICLE_CONFIG, type VehicleConfig } from '../sim/config';
 import type { Pose } from '../sim/types';
 import { OWN_BODY_LAYER } from './carModel';
@@ -53,6 +54,8 @@ interface MirrorSpec {
   readonly height: number;
   /** Rotation away from straight back, positive towards the car's left. */
   readonly toe: number;
+  /** Tilt from level in radians, negative towards the ground. */
+  readonly pitch: number;
   /** Vertical field of view in degrees. */
   readonly fov: number;
   readonly target: { readonly width: number; readonly height: number };
@@ -67,12 +70,15 @@ interface MirrorSpec {
 
 const SIDE_TOE = 0.14;
 const SIDE_LATERAL_CLEARANCE = 0.08;
+/** Side mirrors look down by default, to show the kerb (FR-27). */
+export const SIDE_MIRROR_DEFAULT_PITCH = (MIRROR_TILT.default * Math.PI) / 180;
 /** Side panes sit high enough to stay clear of the bottom-left minimap. */
-const SIDE_PANE = Object.freeze({ width: 0.32, height: 0.16 });
+const SIDE_PANE = Object.freeze({ width: 0.364, height: 0.182 });
 const SIDE_PANE_DEPTH = 0.65;
 /** Furthest the side panes go from the middle of the view on wide screens. */
 const SIDE_PANE_REACH = 0.72;
-const SIDE_PANE_EDGE_GAP = 0.03;
+/** Just over the 0.01 frame, so narrow views keep room between the panes. */
+const SIDE_PANE_EDGE_GAP = 0.012;
 
 /** Sideways position of the side panes so they stay on screen at `aspect`. */
 export function sidePaneOffset(aspect: number): number {
@@ -93,6 +99,7 @@ function specs(vehicle: VehicleConfig): readonly MirrorSpec[] {
       left: 0,
       height: 1.3,
       toe: 0,
+      pitch: 0,
       fov: 22,
       target: INTERIOR_MIRROR_MAX_SIZE,
       pane: { width: 0.48, height: 0.12 },
@@ -104,10 +111,11 @@ function specs(vehicle: VehicleConfig): readonly MirrorSpec[] {
       left: side,
       height: 1,
       toe: SIDE_TOE,
+      pitch: SIDE_MIRROR_DEFAULT_PITCH,
       fov: 32,
       target: SIDE_MIRROR_MAX_SIZE,
       pane: SIDE_PANE,
-      paneCentre: { x: -SIDE_PANE_REACH, y: 0.08, z: -SIDE_PANE_DEPTH },
+      paneCentre: { x: -SIDE_PANE_REACH, y: 0.09, z: -SIDE_PANE_DEPTH },
     },
     {
       name: 'right',
@@ -115,10 +123,11 @@ function specs(vehicle: VehicleConfig): readonly MirrorSpec[] {
       left: -side,
       height: 1,
       toe: -SIDE_TOE,
+      pitch: SIDE_MIRROR_DEFAULT_PITCH,
       fov: 32,
       target: SIDE_MIRROR_MAX_SIZE,
       pane: SIDE_PANE,
-      paneCentre: { x: SIDE_PANE_REACH, y: 0.08, z: -SIDE_PANE_DEPTH },
+      paneCentre: { x: SIDE_PANE_REACH, y: 0.09, z: -SIDE_PANE_DEPTH },
     },
   ];
 }
@@ -153,6 +162,8 @@ export interface Mirrors {
   layout(aspect: number): void;
   /** Move the three mirror cameras to the car's pose. */
   update(pose: Readonly<Pose>): void;
+  /** Tilt both side mirrors, in degrees, clamped to the allowed range. */
+  setTilt(degrees: number): void;
   /** Render every mirror camera into its target, then restore the target. */
   render(renderer: MirrorRenderer, scene: Scene): void;
   dispose(): void;
@@ -165,10 +176,16 @@ export function hideFromMirrors(root: Object3D): void {
   });
 }
 
+/** Only the side mirrors can be tilted; the interior one keeps its pitch. */
+function pitchOf(spec: MirrorSpec, sidePitch: number): number {
+  return spec.name === 'interior' ? spec.pitch : sidePitch;
+}
+
 function placeMirror(
   camera: PerspectiveCamera,
   spec: MirrorSpec,
   pose: Readonly<Pose>,
+  sidePitch: number,
 ): void {
   const cos = Math.cos(pose.theta);
   const sin = Math.sin(pose.theta);
@@ -181,7 +198,11 @@ function placeMirror(
   );
   // Looking back along θ + π; the toe turns it outwards, away from the body.
   const look = pose.theta + Math.PI - spec.toe;
-  camera.rotation.set(0, headingToYaw(look) - Math.PI / 2, 0);
+  camera.rotation.set(
+    pitchOf(spec, sidePitch),
+    headingToYaw(look) - Math.PI / 2,
+    0,
+  );
   camera.updateMatrixWorld();
 }
 
@@ -194,6 +215,7 @@ export function createMirrors(
   const mirrors: Mirror[] = [];
   const bySpec = new Map<Mirror, MirrorSpec>();
   const sideMounts: { side: number; parts: Mesh[] }[] = [];
+  let sidePitch = SIDE_MIRROR_DEFAULT_PITCH;
 
   for (const spec of specs(vehicle)) {
     const target = new WebGLRenderTarget(spec.target.width, spec.target.height);
@@ -261,7 +283,16 @@ export function createMirrors(
     update(pose) {
       for (const mirror of mirrors) {
         const spec = bySpec.get(mirror);
-        if (spec) placeMirror(mirror.camera, spec, pose);
+        if (spec) placeMirror(mirror.camera, spec, pose, sidePitch);
+      }
+    },
+    setTilt(degrees) {
+      sidePitch = (clampMirrorTilt(degrees) * Math.PI) / 180;
+      for (const mirror of mirrors) {
+        const spec = bySpec.get(mirror);
+        if (!spec) continue;
+        mirror.camera.rotation.x = pitchOf(spec, sidePitch);
+        mirror.camera.updateMatrixWorld();
       }
     },
     render(renderer, scene) {

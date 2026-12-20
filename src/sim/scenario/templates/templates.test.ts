@@ -110,6 +110,33 @@ describe('scenario templates', () => {
     );
   });
 
+  it('perpendicular scenarios end the spot row with a kerb, not a wall', () => {
+    const perpendicular = listScenarios().filter(
+      (item) => item.manoeuvre === 'perpendicular',
+    );
+    expect(perpendicular).toHaveLength(4);
+    for (const scenario of perpendicular) {
+      // The back line of the spots is the end furthest from the aisle, which is
+      // below the row on the right-hand variants and above it on the left.
+      const ys = scenario.target.polygon.map((point) => point.y);
+      const away = Math.sign(
+        (Math.min(...ys) + Math.max(...ys)) / 2 - scenario.startPose.y,
+      );
+      const backY = away < 0 ? Math.min(...ys) : Math.max(...ys);
+      const behind = scenario.obstacles.filter(
+        (item) => away * (item.cy - backY) > 0,
+      );
+      expect(behind.map((item) => item.kind)).toEqual(['kerb']);
+      const kerb = behind[0];
+      if (!kerb) throw new Error('Missing perpendicular kerb');
+      expect(kerb.cy - away * kerb.halfW).toBeCloseTo(backY);
+      expect(kerb.halfL).toBeGreaterThanOrEqual(scenario.bounds.maxX);
+      expect(
+        scenario.obstacles.filter((item) => item.kind === 'wall'),
+      ).toHaveLength(3);
+    }
+  });
+
   it('angled bays end at a kerb that a long overshoot collides with', () => {
     for (const scenario of listScenarios().filter(
       (item) => item.manoeuvre === 'angled',

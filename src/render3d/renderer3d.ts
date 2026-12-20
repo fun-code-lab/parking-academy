@@ -8,6 +8,7 @@ import {
   createMirrors,
   hideFromMirrors,
   type MirrorStatus,
+  widthBetweenSideMirrors,
 } from './mirrors';
 import { createRearCamera } from './rearCamera';
 import { buildScene, type World3d } from './scene';
@@ -64,6 +65,15 @@ export class Renderer3d {
     this.renderer.render(this.world.scene, this.camera);
     // Drawn last, as an overlay on top of the windscreen view (R only).
     this.rearCamera.render(this.renderer, this.world.scene, width, height);
+  }
+
+  setMirrorTilt(degrees: number): void {
+    this.mirrors.setTilt(degrees);
+  }
+
+  /** Share of the view width between the side mirrors, to place controls. */
+  get sideMirrorGap(): number {
+    return widthBetweenSideMirrors(this.camera.aspect);
   }
 
   /** Test hook: whether the rear camera overlay is shown (gear R). */

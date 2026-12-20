@@ -22,6 +22,9 @@ export function createResults(
   score.textContent = t('results.score', {
     score: result.evaluation.score.toFixed(1),
   });
+  const mode = document.createElement('p');
+  mode.dataset.resultMode = result.mode;
+  mode.textContent = t('results.mode', { mode: t(result.mode) });
   const encouragement = document.createElement('p');
   encouragement.textContent = t('results.encouragement');
   const table = document.createElement('table');
@@ -88,6 +91,7 @@ export function createResults(
   replay.disabled = !actions.replay;
   element.append(
     outcome,
+    mode,
     score,
     encouragement,
     table,

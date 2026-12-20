@@ -56,6 +56,19 @@ describe('diagnosis', () => {
     },
   );
 
+  it.each(listScenarios({ challenge: true }))(
+    'challenge reference attempts diagnose cleanly: $id',
+    (scenario) => {
+      const script = getReferenceScript(scenario.referenceScriptId);
+      expect(script.id).toContain('-challenge-');
+      const reference = runScript(scenario, script);
+      const attempt = recordScript(scenario, script);
+      expect(diagnose(attempt, reference, scenario)).toEqual([
+        { code: 'diag.clean', params: {} },
+      ]);
+    },
+  );
+
   it('turning 1 m late is reported as late by 1.0 m', () => {
     const { scenario, script, reference } = fixture();
     // Delay START_TURN with one metre of straight reverse travel, then stop.

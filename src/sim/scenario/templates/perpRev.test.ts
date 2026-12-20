@@ -44,7 +44,7 @@ describe('perpendicular reverse template', () => {
     }
   });
 
-  it('uses five default spaces and a six metre aisle bounded by walls', () => {
+  it('uses five default spaces and a six metre aisle closed by walls and a kerb', () => {
     const scenario = createPerpRevRight();
     expect(scenario.spots).toHaveLength(5);
     expect(scenario.target.polygon).toEqual([
@@ -56,7 +56,10 @@ describe('perpendicular reverse template', () => {
     expect(scenario.bounds.maxY).toBe(6);
     expect(
       scenario.obstacles.filter((obstacle) => obstacle.kind === 'wall'),
-    ).toHaveLength(4);
+    ).toHaveLength(3);
+    expect(
+      scenario.obstacles.filter((obstacle) => obstacle.kind === 'kerb'),
+    ).toHaveLength(1);
     expect(scenario.startPose).toEqual({ x: 1.5, y: 2.4, theta: 0 });
     expect(scenario.startGear).toBe('D');
     const custom = createPerpRevRight({

@@ -39,6 +39,9 @@ Your first session:
 | Space      | Brake                                   |
 | C          | Centre the wheel (Guided mode only)     |
 | V          | Switch between top-down and driver view |
+| Page Up    | Raise the side mirrors (driver view)    |
+| Page Down  | Lower the side mirrors (driver view)    |
+| Home       | Reset the mirror tilt (driver view)     |
 | R          | Restart the attempt                     |
 | Esc        | Pause / resume, or go back in menus     |
 | Tab, Enter | Move between buttons and activate them  |
@@ -82,16 +85,28 @@ top edge, and kerbs are white. In the driver view, other cars have pale headligh
 
 ## 4. Game modes
 
-|                              | Guided | Practice | Exam      |
-| ---------------------------- | ------ | -------- | --------- |
-| Step-by-step hints           | Yes    | No       | No        |
-| Reference path and ghost car | Yes    | No       | No        |
-| C centres the wheel          | Yes    | No       | No        |
-| Collision warning            | Yes    | Yes      | Yes       |
-| Next-space invasion warning  | Yes    | Yes      | No        |
-| Minimap in driver view       | Yes    | Yes      | No        |
-| Parking sensors              | Yes    | Yes      | No        |
-| Time limit                   | None   | None     | 5 minutes |
+|                              | Guided | Practice | Exam      | Challenge |
+| ---------------------------- | ------ | -------- | --------- | --------- |
+| Step-by-step hints           | Yes    | No       | No        | No        |
+| Reference path and ghost car | Yes    | No       | No        | No        |
+| C centres the wheel          | Yes    | No       | No        | No        |
+| Collision warning            | Yes    | Yes      | Yes       | Yes       |
+| Next-space invasion warning  | Yes    | Yes      | No        | Yes       |
+| Minimap in driver view       | Yes    | Yes      | No        | Yes       |
+| Parking sensors              | Yes    | Yes      | No        | Yes       |
+| Time limit                   | None   | None     | 5 minutes | None      |
+
+**Challenge** plays by the Practice rules with much less room: a narrower aisle,
+closed on the far side by a wall or parked cars. The target space is the same
+size. Get comfortable in Practice first. Start from the same technique, but:
+
+- in forward perpendicular parking one turn is not enough: go in with full lock,
+  reverse with the opposite lock, then drive in;
+- in reverse perpendicular and angled parking, turn a little less than full
+  lock, or the front of the car reaches the far side.
+
+**Watch the manoeuvre** shows the challenge version when Challenge was the last
+mode you played.
 
 ### Following the guidance
 
@@ -177,7 +192,7 @@ counted, and you hear a soft thud. You can drive away again.
 
 ### Parking sensors
 
-In Guided and Practice modes the car has four sensors at the front and four at
+In Guided, Practice and Challenge modes the car has four sensors at the front and four at
 the back. Each lights the area of the bumper facing the nearest obstacle (a car,
 wall, kerb or post):
 
@@ -258,7 +273,7 @@ Press **V** to drive from the driver's seat. Press it again to return.
 - The rear camera lines show distances behind the bumper, and the path the rear
   corners will follow if you keep the wheel as it is. Turn the wheel and watch
   the path change before you move.
-- In Guided and Practice modes a small top-down map helps you relate what you
+- In Guided, Practice and Challenge modes a small top-down map helps you relate what you
   see to where the car is.
 
 Learn each manoeuvre from above first, then repeat it from the driver's seat.

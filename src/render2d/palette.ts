@@ -11,6 +11,6 @@ export const palette = Object.freeze({
   kerb: '#f2efe6',
   wall: '#cf8049',
   wallCap: '#f6e3bd',
-  pavement: '#b7ae9b',
+  pavement: '#958d7d',
   pole: '#f08c1c',
 });

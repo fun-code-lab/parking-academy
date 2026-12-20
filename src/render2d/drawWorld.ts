@@ -1,5 +1,6 @@
 import type { Scenario } from '../sim/scenario/types';
 import { palette } from './palette';
+import { pavementBehind } from './pavement';
 
 /** Context already has the world-to-screen transform applied. */
 export function drawWorld(
@@ -7,6 +8,17 @@ export function drawWorld(
   scenario: Scenario,
 ): void {
   ctx.save();
+  // Painted first, so kerbs, lines and cars stay on top of it.
+  for (const kerb of scenario.obstacles) {
+    if (kerb.kind !== 'kerb') continue;
+    const slab = pavementBehind(kerb, scenario.bounds);
+    ctx.save();
+    ctx.translate(slab.cx, slab.cy);
+    ctx.rotate(slab.theta);
+    ctx.fillStyle = palette.pavement;
+    ctx.fillRect(-slab.halfL, -slab.halfW, 2 * slab.halfL, 2 * slab.halfW);
+    ctx.restore();
+  }
   ctx.setLineDash([]);
   ctx.strokeStyle = palette.spotLine;
   ctx.lineWidth = 0.06;

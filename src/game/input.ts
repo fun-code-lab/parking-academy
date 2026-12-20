@@ -1,6 +1,7 @@
 import type { InputFrame } from '../sim/types';
+import type { MirrorTiltAction } from './mirrorTilt';
 
-export type Action = 'pause' | 'restart' | 'toggleView';
+export type Action = 'pause' | 'restart' | 'toggleView' | MirrorTiltAction;
 
 const CONTROL_CODES = new Set([
   'ArrowUp',
@@ -11,6 +12,9 @@ const CONTROL_CODES = new Set([
   'KeyC',
 ]);
 
+/** Keys the browser would otherwise use to scroll. */
+const SCROLL_CODES = new Set(['Space', 'PageUp', 'PageDown', 'Home']);
+
 function actionFor(code: string): Action | undefined {
   switch (code) {
     case 'Escape':
@@ -19,6 +23,12 @@ function actionFor(code: string): Action | undefined {
       return 'restart';
     case 'KeyV':
       return 'toggleView';
+    case 'PageUp':
+      return 'mirrorUp';
+    case 'PageDown':
+      return 'mirrorDown';
+    case 'Home':
+      return 'mirrorReset';
     default:
       return undefined;
   }
@@ -69,7 +79,7 @@ export class KeyboardInput {
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     if (!this.enabled) return;
-    if (event.code.startsWith('Arrow') || event.code === 'Space') {
+    if (event.code.startsWith('Arrow') || SCROLL_CODES.has(event.code)) {
       event.preventDefault();
     }
 

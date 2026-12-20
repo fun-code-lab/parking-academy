@@ -1,7 +1,8 @@
 import type { KeyboardInput, Action } from '../game/input';
 import type { Session } from '../game/session';
 import { MODES, type Persistence } from '../game/persistence';
-import { onLanguageChange } from '../i18n/i18n';
+import { applyMirrorTilt } from '../game/mirrorTilt';
+import { onLanguageChange, t } from '../i18n/i18n';
 import { button, createMenu, screen } from './menu';
 import { createScenarioSelect } from './scenarioSelect';
 import { createSettings } from './settings';
@@ -87,9 +88,14 @@ export function createRouter(
         );
         break;
       case 'demo':
-        demo = createDemo(selected, () => {
-          show('scenarios');
-        });
+        // The demo follows the preferred mode, so challenge shows its own.
+        demo = createDemo(
+          selected,
+          () => {
+            show('scenarios');
+          },
+          { challenge: progress.load().lastMode === 'challenge' },
+        );
         content = demo.element;
         break;
       case 'replay': {
@@ -117,6 +123,13 @@ export function createRouter(
           if (progress.load().lastMode === mode)
             choice.dataset.preferred = 'true';
           content.append(choice);
+          if (mode === 'challenge') {
+            const description = document.createElement('p');
+            description.id = 'challenge-description';
+            description.textContent = t('menu.challengeDescription');
+            choice.setAttribute('aria-describedby', description.id);
+            content.append(description);
+          }
         }
         content.append(
           button('menu.back', () => {
@@ -186,6 +199,15 @@ export function createRouter(
       )?.focus();
   };
   const action = (action: Action): void => {
+    if (
+      action === 'mirrorUp' ||
+      action === 'mirrorDown' ||
+      action === 'mirrorReset'
+    ) {
+      if (current === 'driving' && session.view === 'first-person')
+        progress.setMirrorTilt(applyMirrorTilt(action, progress.mirrorTilt));
+      return;
+    }
     if (action === 'toggleView' && current === 'driving') session.toggleView();
     if (action === 'pause') {
       if (current === 'driving') show('pause');

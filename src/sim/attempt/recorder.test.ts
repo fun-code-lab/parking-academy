@@ -36,6 +36,27 @@ describe('AttemptRecorder', () => {
     },
   );
 
+  it.each(listScenarios({ challenge: true }))(
+    'challenge references replay exactly: $id',
+    (scenario) => {
+      const reference = runScript(
+        scenario,
+        getReferenceScript(scenario.referenceScriptId),
+      );
+      const recorder = new AttemptRecorder(scenario, { centerAllowed: true });
+      for (const frame of reference.frames) recorder.step(frame);
+      const record = recorder.record;
+      expect(record.trajectory).toEqual(reference.trajectory);
+      expect(
+        record.events.filter((event) => event.type === 'PARKED'),
+      ).toHaveLength(1);
+      expect(
+        record.events.filter((event) => event.type === 'COLLISION'),
+      ).toHaveLength(0);
+      expect(replayAttempt(record)).toEqual(record);
+    },
+  );
+
   it('records collision episodes and gear events and reproduces them on replay', () => {
     const scenario = getScenario('perp-rev-right');
     const recorder = new AttemptRecorder(scenario, {

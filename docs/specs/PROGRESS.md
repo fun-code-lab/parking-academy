@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-09 by Claude Code during P7.S5
+Last updated: 2026-12-20 by Claude Code during P9.S4
 
 ## Phases
 | Phase | Status | Done / Total |
@@ -13,6 +13,8 @@ Last updated: 2026-12-09 by Claude Code during P7.S5
 | P5 Attempts, evaluation, modes | DONE | 5/5 |
 | P6 Learning UI | DONE | 7/7 |
 | P7 First-person 3D view | DONE | 5/5 |
+| P8 Kerbs and mirror visibility | DONE | 4/4 |
+| P9 Challenge mode | DONE | 4/4 |
 
 ## Subtasks
 | ID | Title | Status | Depends on | Tests (pass/total) | Commit | Notes |
@@ -53,6 +55,14 @@ Last updated: 2026-12-09 by Claude Code during P7.S5
 | P7.S3 | Mirrors | DONE | P7.S1 | 8/8 | | Mirror tests 6/6 plus view-switch and hook tests; full unit suite 532/532; lint and build passed. Main chunk has no Three.js. Chromium/SwiftShader smoke check passed (see DECISIONS #60). No E2E spec added (P7.S5). Changes left unstaged. |
 | P7.S4 | Path prediction and rear camera | DONE | P7.S1 | 11/11 | | Listed predict (3) and rear-camera (2) tests plus 6 more (validation, camera pose/FOV, layers/mirroring, overlay layout, view-switch and hook probes) 11/11; full unit suite 543/543; lint and build passed. Guide lines all come from `predictPath`. Main chunk has no Three.js. Chromium/SwiftShader smoke check passed (see DECISIONS #61). No E2E spec added (P7.S5). Changes left unstaged. |
 | P7.S5 | First-person E2E and performance | DONE | P7.S2, P7.S3, P7.S4 | 8/8 | | 3 unit tests plus 5 first-person E2E specs 8/8; full unit suite 546/546; lint and build passed; Playwright 40/40 (see DECISIONS #62). Manual ≥50 FPS desktop check at 1080p NOT yet measured; record it in DECISIONS #62. Changes left unstaged. |
+| P8.S1 | Visible kerbs and pavements | DONE | P7.S5 | 4/4 |  | 3 new tests plus the existing reference scripts. On Node 24.24.0: lint, build and full unit suite 597/597 with the default `npm test`; Playwright 44/44 (run before the guidance speed-up of DECISIONS #78). NOT yet verified by the orchestrator: the host Node 20.9.0 cannot start Vitest, see STOP.md. Changes left unstaged. |
+| P8.S2 | Larger side mirrors pitched down | DONE | P7.S5 | 4/4 |  | 2 new tests; the size-limit and panel-scale (#75) tests pass. Full unit suite 599/599, lint, build and Playwright 44/44 on Node 26.15.1. Screenshot and notes in DECISIONS #79. Changes left unstaged. |
+| P8.S3 | Mirror tilt control | DONE | P8.S2 | 4/4 |  | 4 new tests (3 named plus the on-screen control); i18n key parity passes. Full unit suite 603/603, lint, build and Playwright 44/44 on Node 26.15.1. Notes and screenshot in DECISIONS #80. Changes left unstaged. |
+| P8.S4 | P8 E2E and visual check | DONE | P8.S1, P8.S3 | 5/5 |  | 5 new E2E tests (kerb colour in the 10 scenarios, tilt keys and reload, mirrors vs panels at 3 sizes). Full unit suite 603/603, lint, build and Playwright 49/49 on Node 26.15.1. README and USAGE list the tilt keys. 1080p check: mirrors readable, 56-57 FPS on a GeForce GT 730 (DECISIONS #81). Changes left unstaged. |
+| P9.S1 | Challenge geometry for every template | DONE | P8.S4 | 42/42 | | 42 new tests (the 4 named, run per variant, plus catalogue listing and far-side closure). Full unit suite 645/645, lint and build on Node 26.15.1. Challenge aisles 4.5 / 3.8 / 4 m, 22-33 % less area; solvability checked with a throwaway lattice planner (DECISIONS #82). `referenceScriptId` is `<template>-challenge-<side>`, scripts come in P9.S2. Changes left unstaged. |
+| P9.S2 | Challenge reference scripts | DONE | P9.S1 | 51/51 | | 51 new tests (the 3 named, run per variant, plus script ids, direction-change limit, mirroring and bilingual captions). Full unit suite 696/696, lint and build on Node 26.15.1. Five right-hand scripts in `scripts/challenge.ts`, mirrored by the registry; perp-fwd uses a three-point entry (+2 direction changes), others keep the normal count. No geometry widened (DECISIONS #83). Changes left unstaged. |
+| P9.S3 | Challenge mode rules and selector | DONE | P9.S1 | 4/4 | | 4 new tests (modes, session, router x2); key parity covered by the existing i18n test. Full unit suite 700/700, lint and build; existing E2E suite 49/49. DECISIONS #84. |
+| P9.S4 | Challenge E2E and documentation | DONE | P9.S2, P9.S3 | 7/7 | | 7 new E2E tests in `e2e/modes.spec.ts`; full E2E suite 56/56, unit suite 700/700, lint and build. README and USAGE updated; the test hook now returns bounds and target. Manual check done by the agent only (scripted keyboard runs and screenshots); a human play session is still recommended (DECISIONS #85). Changes left unstaged. |
 
 The Commit column is optional.
 

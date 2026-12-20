@@ -1,9 +1,11 @@
+import { applyMirrorTilt, MIRROR_TILT } from '../game/mirrorTilt';
 import type { Session } from '../game/session';
 import { t } from '../i18n/i18n';
 import { render, type RenderOverlay } from '../render2d/renderer2d';
 import type { MirrorStatus } from '../render3d/mirrors';
 import type { Scenario } from '../sim/scenario/types';
 import type { VehicleState } from '../sim/types';
+import { createMirrorControl } from './mirrorControl';
 
 export interface FirstPersonRenderer {
   render(scenario: Scenario, state: Readonly<VehicleState>): void;
@@ -12,6 +14,26 @@ export interface FirstPersonRenderer {
   readonly mirrorStatus?: readonly MirrorStatus[];
   /** Present when the renderer has a rear camera: whether its overlay is shown. */
   readonly rearCameraVisible?: boolean;
+  /** Tilt of the side mirrors in degrees. */
+  setMirrorTilt?(degrees: number): void;
+  /** Share of the view width left between the side mirrors. */
+  readonly sideMirrorGap?: number;
+}
+/** Where the chosen mirror tilt lives (the saved settings). */
+export interface MirrorTiltStore {
+  readonly mirrorTilt: number;
+  setMirrorTilt(degrees: number): void;
+}
+function memoryTilt(): MirrorTiltStore {
+  let tilt: number = MIRROR_TILT.default;
+  return {
+    get mirrorTilt() {
+      return tilt;
+    },
+    setMirrorTilt(degrees) {
+      tilt = degrees;
+    },
+  };
 }
 export type FirstPersonLoader = (
   canvas: HTMLCanvasElement,
@@ -51,6 +73,7 @@ export function createViewSwitch(
   overlays: () => readonly RenderOverlay[],
   onUnavailable: (error: unknown) => void,
   loader: FirstPersonLoader = loadThree,
+  tilt: MirrorTiltStore = memoryTilt(),
 ) {
   const canvas3d = document.createElement('canvas');
   canvas3d.id = 'game3d';
@@ -58,6 +81,9 @@ export function createViewSwitch(
   const minimap = document.createElement('canvas');
   minimap.className = 'minimap';
   minimap.setAttribute('role', 'img');
+  const mirrorControl = createMirrorControl((action) => {
+    tilt.setMirrorTilt(applyMirrorTilt(action, tilt.mirrorTilt));
+  });
   let renderer: FirstPersonRenderer | null = null;
   let loading = false;
   let failed = false;
@@ -91,6 +117,7 @@ export function createViewSwitch(
       canvas2d.style.removeProperty('display');
       canvas3d.remove();
       minimap.remove();
+      mirrorControl.element.remove();
     }
   };
 
@@ -115,7 +142,19 @@ export function createViewSwitch(
     show3d(true);
     shown = true;
     const state = session.simulation.state;
+    renderer.setMirrorTilt?.(tilt.mirrorTilt);
     renderer.render(session.scenario, state);
+    if (!mirrorControl.element.isConnected)
+      canvas3d.after(mirrorControl.element);
+    mirrorControl.update(tilt.mirrorTilt);
+    // Just below the inner corner of the right mirror, clear of both panels
+    // and of the rear camera overlay.
+    const view = canvas3d.getBoundingClientRect();
+    const gap = renderer.sideMirrorGap ?? 0;
+    mirrorControl.place(
+      view.left + (view.width * (1 + gap)) / 2,
+      view.top + view.height * (SIDE_MIRROR_BOTTOM_SHARE + 0.01),
+    );
     // Both panels read this property; see style.css.
     const root = document.documentElement.style;
     const scale = panelScale(canvas3d.clientHeight).toFixed(3);
@@ -154,6 +193,7 @@ export function createViewSwitch(
       renderer = null;
       canvas3d.remove();
       minimap.remove();
+      mirrorControl.dispose();
     },
   };
 }

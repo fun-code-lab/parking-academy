@@ -406,3 +406,130 @@ describe('perpendicular reference scripts', () => {
     },
   );
 });
+
+const challengeCases = listScenarios({ challenge: true }).map((scenario) => {
+  const script = getReferenceScript(scenario.referenceScriptId);
+  return {
+    id: scenario.id,
+    scenario,
+    script,
+    result: runScript(scenario, script),
+  };
+});
+
+function directionChanges(result: ScriptResult, startGear: string): number {
+  let gear = startGear;
+  let changes = 0;
+  for (const point of result.trajectory) {
+    if (point.state.gear !== gear) changes++;
+    gear = point.state.gear;
+  }
+  return changes;
+}
+
+describe('challenge reference scripts', () => {
+  it('there are ten challenge scripts, one per challenge scenario', () => {
+    expect(challengeCases).toHaveLength(10);
+    expect(new Set(challengeCases.map(({ script }) => script.id)).size).toBe(
+      10,
+    );
+    for (const { scenario, script } of challengeCases) {
+      expect(script.id).toBe(
+        scenario.id.replace(/-(right|left)$/, '-challenge-$1'),
+      );
+      expect(script.segments.length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(challengeCases)(
+    'every challenge script parks collision-free within 0.15 m and 2°: $id',
+    ({ scenario, result }) => {
+      expect(result.collisions).toBe(0);
+      expect(result.parked).toBe(true);
+      expect(result.parkingCheck.allOk).toBe(true);
+      expect(result.parkingCheck.invadesNeighbour).toBe(false);
+      // Check the whole swept path, not only the runner's collision counter.
+      for (const [tick, point] of result.trajectory.entries()) {
+        const box = carObb(point.state.pose, DEFAULT_VEHICLE_CONFIG);
+        for (const obstacle of scenario.obstacles) {
+          expect(
+            obbIntersects(box, obstacle),
+            `${scenario.id}: ${obstacle.id} at ${String(tick)}`,
+          ).toBe(false);
+        }
+        for (const corner of corners(box)) {
+          expect(corner.x).toBeGreaterThan(scenario.bounds.minX);
+          expect(corner.x).toBeLessThan(scenario.bounds.maxX);
+          expect(corner.y).toBeGreaterThan(scenario.bounds.minY);
+          expect(corner.y).toBeLessThan(scenario.bounds.maxY);
+        }
+      }
+      const final = required(result.trajectory.at(-1)).state;
+      expect(final.v).toBe(0);
+      expect(final.delta).toBe(0);
+      for (const point of result.trajectory.slice(-61)) {
+        expect(point.state).toEqual(final);
+      }
+      const polygon = scenario.target.polygon;
+      const centre = polygon.reduce(
+        (sum, point) => ({
+          x: sum.x + point.x / polygon.length,
+          y: sum.y + point.y / polygon.length,
+        }),
+        { x: 0, y: 0 },
+      );
+      const heading = scenario.target.requiredHeading;
+      const body = carObb(final.pose, DEFAULT_VEHICLE_CONFIG);
+      const lateral =
+        -(body.cx - centre.x) * Math.sin(heading) +
+        (body.cy - centre.y) * Math.cos(heading);
+      expect(Math.abs(lateral)).toBeLessThanOrEqual(0.15);
+      expect(
+        Math.abs(angleDiff(final.pose.theta, heading)),
+      ).toBeLessThanOrEqual(degreesToRadians(2));
+      for (const label of result.events) {
+        expect(label.pose).toEqual(
+          required(result.trajectory[label.tick]).state.pose,
+        );
+      }
+      expect(required(result.events.at(-1)).type).toBe('STOP');
+    },
+  );
+
+  it.each(challengeCases)(
+    '$id needs at most 3 direction changes more than its normal reference',
+    ({ scenario, result }) => {
+      const normal = getScenario(scenario.id);
+      const normalResult = runScript(
+        normal,
+        getReferenceScript(normal.referenceScriptId),
+      );
+      expect(directionChanges(result, scenario.startGear)).toBeLessThanOrEqual(
+        directionChanges(normalResult, normal.startGear) + 3,
+      );
+    },
+  );
+
+  it.each(['perp-rev', 'perp-fwd', 'par-rev', 'ang-fwd', 'ang-rev'])(
+    '%s left challenge script and trajectory mirror the right',
+    (prefix) => {
+      const right = required(
+        challengeCases.find((item) => item.id === `${prefix}-right`),
+      );
+      const left = required(
+        challengeCases.find((item) => item.id === `${prefix}-left`),
+      );
+      expect(left.script).toEqual(mirrorScript(right.script));
+      expect(left.result.trajectory).toHaveLength(
+        right.result.trajectory.length,
+      );
+      for (const [tick, point] of right.result.trajectory.entries()) {
+        expect(required(left.result.trajectory[tick]).state).toEqual({
+          ...point.state,
+          pose: mirrorPose(point.state.pose),
+          delta: point.state.delta === 0 ? 0 : -point.state.delta,
+        });
+      }
+    },
+  );
+});

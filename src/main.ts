@@ -85,10 +85,17 @@ if (canvas && ctx) {
         : 0,
     );
   };
-  const view = createViewSwitch(session, canvas, overlays, (error) => {
-    console.warn('First-person view unavailable', error);
-    hud.setViewUnavailable();
-  });
+  const view = createViewSwitch(
+    session,
+    canvas,
+    overlays,
+    (error) => {
+      console.warn('First-person view unavailable', error);
+      hud.setViewUnavailable();
+    },
+    undefined,
+    progress,
+  );
   const fps =
     new URLSearchParams(window.location.search).get('fps') === '1'
       ? createFpsMeter()
@@ -121,6 +128,7 @@ if (canvas && ctx) {
   installTestHooks(session, loop, router.enterDriving, {
     mirrorsActive: () => view.mirrorsActive,
     rearCameraVisible: () => view.rearCameraVisible,
+    mirrorTilt: () => progress.mirrorTilt,
   });
   loop.start();
   window.addEventListener(

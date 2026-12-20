@@ -1,4 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { MIRROR_TILT } from '../src/game/mirrorTilt';
+import { fitCamera, worldToScreen } from '../src/render2d/camera';
+import { palette } from '../src/render2d/palette';
+import { sceneBounds } from '../src/render2d/renderer2d';
+import { listScenarios } from '../src/sim/scenario/catalog';
 
 type Hooks = NonNullable<Window['__parkingAcademy']>;
 
@@ -128,5 +133,102 @@ test('the parking sensor panel shows in the driver view, except in the exam', as
   await enterFirstPerson(page);
   await expect(page.locator('#game3d')).toBeVisible();
   await expect(panel).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('the top-down view shows the kerb colour along the target spot', async ({
+  page,
+}) => {
+  await page.goto('/?testHooks=1');
+  const scenarios = listScenarios().filter((scenario) =>
+    scenario.obstacles.some((obstacle) => obstacle.kind === 'kerb'),
+  );
+  expect(scenarios.length).toBeGreaterThan(0);
+  const canvas = page.locator('#game');
+  for (const scenario of scenarios) {
+    // The exam draws no guidance or sensor overlays over the world.
+    await page.evaluate(
+      (id) => window.__parkingAcademy?.loadScenario(id, 'exam'),
+      scenario.id,
+    );
+    await expect(canvas).toBeVisible();
+    const size = await canvas.evaluate((element) => ({
+      width: element.clientWidth,
+      height: element.clientHeight,
+    }));
+    const camera = fitCamera(sceneBounds(scenario), size);
+    const points = scenario.obstacles
+      .filter((obstacle) => obstacle.kind === 'kerb')
+      .flatMap((kerb) => {
+        const cos = Math.cos(kerb.theta);
+        const sin = Math.sin(kerb.theta);
+        // The stretch of the kerb that runs alongside the target spot.
+        const along = scenario.target.polygon.map(
+          (p) => (p.x - kerb.cx) * cos + (p.y - kerb.cy) * sin,
+        );
+        const from = Math.max(-kerb.halfL, Math.min(...along));
+        const to = Math.min(kerb.halfL, Math.max(...along));
+        expect(to, scenario.id).toBeGreaterThan(from);
+        return [0.1, 0.3, 0.5, 0.7, 0.9].map((share) => {
+          const d = from + (to - from) * share;
+          return worldToScreen(
+            { x: kerb.cx + d * cos, y: kerb.cy + d * sin },
+            camera,
+          );
+        });
+      });
+    await expect
+      .poll(
+        () =>
+          canvas.evaluate((element, samples) => {
+            const surface = element as HTMLCanvasElement;
+            const context = surface.getContext('2d');
+            const ratio = surface.width / surface.clientWidth;
+            return samples.map(({ x, y }) => {
+              const data = context?.getImageData(
+                Math.floor(x * ratio),
+                Math.floor(y * ratio),
+                1,
+                1,
+              ).data;
+              return `#${Array.from(data?.slice(0, 3) ?? [], (channel) =>
+                channel.toString(16).padStart(2, '0'),
+              ).join('')}`;
+            });
+          }, points),
+        { message: scenario.id },
+      )
+      .toEqual(points.map(() => palette.kerb));
+  }
+});
+
+test('mirrorTilt follows the tilt keys, is clamped and survives a reload', async ({
+  page,
+}) => {
+  const errors = await start(page, 'practice');
+  await enterFirstPerson(page);
+  const expectTilt = (degrees: number) =>
+    expect.poll(async () => (await state(page)).mirrorTilt).toBe(degrees);
+  await expectTilt(MIRROR_TILT.default);
+  for (const degrees of [-13, -16, -19, -20, -20]) {
+    await page.keyboard.press('PageDown');
+    await expectTilt(degrees);
+  }
+  for (const degrees of [-17, -14, -11, -8, -5, -2, 0, 0]) {
+    await page.keyboard.press('PageUp');
+    await expectTilt(degrees);
+  }
+  await page.keyboard.press('Home');
+  await expectTilt(MIRROR_TILT.default);
+  await page.keyboard.press('PageDown');
+  await expectTilt(-13);
+
+  await page.reload();
+  await page.evaluate(() =>
+    window.__parkingAcademy?.loadScenario('perp-rev-right', 'practice'),
+  );
+  await expectTilt(-13);
+  await enterFirstPerson(page);
+  await expectTilt(-13);
   expect(errors).toEqual([]);
 });

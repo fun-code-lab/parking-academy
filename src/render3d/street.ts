@@ -13,6 +13,8 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three';
+import { palette } from '../render2d/palette';
+import { PAVEMENT_WIDTH } from '../render2d/pavement';
 import { headingToYaw, worldToThree } from './driverCamera';
 import { noise } from './environment';
 
@@ -20,7 +22,6 @@ import { noise } from './environment';
  * Street scenery for the parallel and angled scenarios. It is purely visual and
  * uses instancing, so each kind of object costs one draw call per view.
  */
-export const PAVEMENT_WIDTH = 2.5;
 /** Half length of the street, well beyond the ends of the kerb. */
 const STREET_HALF_LENGTH = 45;
 /** Gap between the far pavement and the buildings across the road. */
@@ -173,7 +174,7 @@ export function createStreet(edge: StreetEdge, layout: StreetLayout): Street {
   instances(
     'far-pavement',
     new BoxGeometry(1, 1, 1),
-    new MeshLambertMaterial({ color: '#b7ae9b' }),
+    new MeshLambertMaterial({ color: palette.pavement }),
     [
       {
         along: 0,
