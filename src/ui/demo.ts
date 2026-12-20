@@ -4,11 +4,15 @@ import { drawDemoTraces, TRACE_COLORS } from '../render2d/overlays';
 import { render } from '../render2d/renderer2d';
 import { getReferenceScript } from '../sim/reference/registry';
 import { runScript } from '../sim/reference/runner';
-import { getScenario } from '../sim/scenario/catalog';
+import { getScenario, type ScenarioOptions } from '../sim/scenario/catalog';
 import { button, screen } from './menu';
 
-export function createDemo(id: string, back: () => void) {
-  const scenario = getScenario(id);
+export function createDemo(
+  id: string,
+  back: () => void,
+  options: ScenarioOptions = {},
+) {
+  const scenario = getScenario(id, options);
   const reference = runScript(
     scenario,
     getReferenceScript(scenario.referenceScriptId),

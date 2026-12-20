@@ -5,6 +5,7 @@ import {
   InstancedMesh,
   Matrix4,
   Quaternion,
+  SRGBColorSpace,
   Mesh,
   Vector3,
   type MeshStandardMaterial,
@@ -202,6 +203,48 @@ test('asphalt, walls, kerbs and cars have clearly different colours', () => {
       const distance = Math.hypot(x.r - y.r, x.g - y.g, x.b - y.b);
       expect(distance, `${a} vs ${b}`).toBeGreaterThan(0.2);
     }
+});
+
+/** WCAG contrast ratio; three.js colours are already linear. */
+function contrast(a: Color, b: Color): number {
+  const luminance = (c: Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const [low = 0, high = 0] = [luminance(a), luminance(b)].sort(
+    (x, y) => x - y,
+  );
+  return (high + 0.05) / (low + 0.05);
+}
+
+test('kerb and pavement colours differ clearly from asphalt', () => {
+  // The 2D map uses the palette; the 3D ground is its lighter grain texture.
+  const texture = createAsphaltTexture(10, 10);
+  const pixels = texture.image.data as Uint8Array;
+  const mean = [0, 1, 2].map((channel) => {
+    let sum = 0;
+    for (let i = channel; i < pixels.length; i += 4) sum += pixels[i] ?? 0;
+    return sum / (pixels.length / 4) / 255;
+  });
+  texture.dispose();
+  const [r = 0, g = 0, b = 0] = mean;
+  const grounds = [
+    new Color(palette.asphalt),
+    new Color().setRGB(r, g, b, SRGBColorSpace),
+  ];
+  for (const scenario of listScenarios()) {
+    const world = buildScene(scenario);
+    for (const kerb of scenario.obstacles.filter((o) => o.kind === 'kerb'))
+      for (const name of [kerb.id, `pavement:${kerb.id}`]) {
+        const mesh = world.scene.getObjectByName(name);
+        if (!(mesh instanceof Mesh)) throw new Error(`no ${name}`);
+        const { color } = mesh.material as MeshStandardMaterial;
+        for (const ground of grounds)
+          expect(contrast(color, ground), name).toBeGreaterThanOrEqual(1.5);
+      }
+    world.dispose();
+  }
+  for (const hex of [palette.kerb, palette.pavement])
+    expect(
+      contrast(new Color(hex), new Color(palette.asphalt)),
+    ).toBeGreaterThanOrEqual(1.5);
 });
 
 test('parallel and angled scenarios get a street clear of the parking area', () => {

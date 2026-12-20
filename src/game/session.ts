@@ -24,6 +24,7 @@ import {
 export type { Mode, View } from './modes';
 
 export interface AttemptResult {
+  readonly mode: Mode;
   readonly evaluation: Evaluation;
   readonly diagnosis: readonly Diagnosis[];
   readonly record: AttemptRecord;
@@ -104,7 +105,7 @@ export class Session {
     return this.simulation.tick * TICK_DT;
   }
   loadScenario(id: string, mode: Mode): void {
-    const scenario = getScenario(id);
+    const scenario = getScenario(id, { challenge: mode === 'challenge' });
     const reference = runScript(
       scenario,
       getReferenceScript(scenario.referenceScriptId),
@@ -157,6 +158,7 @@ export class Session {
     const record = this.recorder.record;
     const metrics = computeMetrics(record);
     this.completedResult = {
+      mode: this.mode,
       record,
       metrics,
       referenceMetrics: this.referenceMetrics,

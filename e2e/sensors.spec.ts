@@ -19,7 +19,7 @@ const rearLevels = (page: Page) =>
       .map((reading) => reading.level),
   );
 
-test('rear sensors light up as the car reverses towards the wall', async ({
+test('rear sensors light up as the car reverses towards the kerb', async ({
   page,
 }) => {
   await load(page, 'practice');
@@ -34,7 +34,7 @@ test('rear sensors light up as the car reverses towards the wall', async ({
       });
       hooks.stepTicks(1);
     }, y);
-  // Reversing into the bay: the back wall is 0.4 m behind the bumper at -3.85.
+  // Reversing into the bay: the back kerb is 0.4 m behind the bumper at -3.85.
   await place(-2.2);
   expect(await rearLevels(page)).toEqual([0, 0, 0, 0]);
   await place(-3.0);

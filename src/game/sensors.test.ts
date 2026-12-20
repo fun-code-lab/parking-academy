@@ -4,7 +4,7 @@ import { maxSensorLevel } from '../sim/sensors';
 import { Persistence, PREFERENCES_KEY, STORAGE_KEY } from './persistence';
 import { Session } from './session';
 
-// Reversed into the bay: the back wall is 0.4 m behind the bumper.
+// Reversed into the bay: the back kerb is 0.4 m behind the bumper.
 const parked = {
   pose: { x: 0, y: -3.85, theta: Math.PI / 2 },
   gear: 'R' as const,

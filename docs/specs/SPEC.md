@@ -286,10 +286,36 @@ kinematic function used by the simulation (`predictPath`).
 
 **FR-25 Test hooks.** When the page is opened with `?testHooks=1`, the game
 exposes `window.__parkingAcademy` with: `getState()` (pose, speed, gear, δ,
-mode, scenarioId, view, collisions, parked, outcome, hint key,
+mode (guided, practice, exam, challenge), scenarioId, view, collisions, parked, outcome, hint key,
 rearCameraVisible, mirrorsActive), `loadScenario(id, mode)`, `setManualClock(on)`
 and `stepTicks(n)` (advance the simulation exactly `n` ticks reading the live
 keyboard state). Without the query parameter the object does not exist.
+
+### Visibility and challenge (phases P8–P9)
+
+**FR-26 Visible kerbs.** Every scenario whose target spot borders a pavement
+draws the kerb and the pavement with clear contrast against the asphalt, in
+the top-down and the first-person views. Perpendicular scenarios replace the
+back wall of the spot row with a kerb (collision obstacle, `kind: 'kerb'`)
+and a pavement behind it.
+
+**FR-27 Side mirror view.** The side mirror panes are larger than in P7 (about
++30 % area, never covering the minimap or sensor panel, always on screen) and
+their cameras are pitched slightly down by default so the kerb next to the
+rear wheel is visible when the car is parked along it.
+
+**FR-28 Mirror tilt control.** In first-person view the player can change the
+side mirror tilt in steps (keys and an on-screen ▲/▼ control) between a
+level position and a maximum downward tilt, plus a reset to the default. The
+chosen tilt is saved with the settings and exposed by the test hook
+(`mirrorTilt`).
+
+**FR-29 Challenge mode.** A fourth mode, "Challenge" (`challenge`), shown to
+the right of Exam in the mode selector. Rules are those of Practice (FR-13).
+Each scenario is played in a challenge geometry: the target spot keeps its
+size, but the manoeuvring space (aisle width and scenario bounds) is reduced
+and closed by obstacles, while staying solvable by a validated reference
+script.
 
 ## 4. Non-functional requirements
 

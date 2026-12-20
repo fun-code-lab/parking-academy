@@ -13,7 +13,7 @@ export interface Evaluation {
 export function evaluate(
   metrics: AttemptMetrics,
   referenceMetrics: AttemptMetrics,
-  mode: 'guided' | 'practice' | 'exam',
+  mode: 'guided' | 'practice' | 'exam' | 'challenge',
   parked: boolean,
   config: ScoringConfig = DEFAULT_SCORING_CONFIG,
 ): Evaluation {

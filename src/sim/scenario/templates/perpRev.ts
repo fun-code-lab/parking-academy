@@ -6,22 +6,36 @@ export interface PerpRevGeometry {
   readonly spotWidth: number;
   readonly spotDepth: number;
   readonly aisleWidth: number;
+  /** Free length between each end of the spot row and the side walls. */
+  readonly sideMargin?: number;
 }
 
 export const DEFAULT_PERP_REV_GEOMETRY: PerpRevGeometry = Object.freeze({
   spotWidth: 2.5,
   spotDepth: 5,
   aisleWidth: 6,
+  sideMargin: 3.75,
+});
+
+/**
+ * Challenge mode (FR-29): same spots, a narrower aisle and shorter row ends.
+ * The walls follow the bounds, so the far wall closes the 4.5 m aisle.
+ */
+export const CHALLENGE_PERP_GEOMETRY: PerpRevGeometry = Object.freeze({
+  spotWidth: 2.5,
+  spotDepth: 5,
+  aisleWidth: 4.5,
+  sideMargin: 2.75,
 });
 
 /** Five spaces below the aisle; the centre space is the target. */
 export function createPerpRevRight(
   geometry: PerpRevGeometry = DEFAULT_PERP_REV_GEOMETRY,
 ): Scenario {
-  const { spotWidth, spotDepth, aisleWidth } = geometry;
+  const { spotWidth, spotDepth, aisleWidth, sideMargin = 3.75 } = geometry;
   const rowHalfWidth = (5 * spotWidth) / 2;
-  const minX = -rowHalfWidth - 3.75;
-  const maxX = rowHalfWidth + 3.75;
+  const minX = -rowHalfWidth - sideMargin;
+  const maxX = rowHalfWidth + sideMargin;
   const minY = -spotDepth;
   const maxY = aisleWidth;
   const wallThickness = 0.2;
@@ -71,17 +85,25 @@ export function createPerpRevRight(
         halfW: DEFAULT_VEHICLE_CONFIG.width / 2,
         theta: Math.PI / 2,
       })),
-      ...[minY - wallThickness / 2, maxY + wallThickness / 2].map(
-        (cy, index) => ({
-          id: `wall-horizontal-${String(index)}`,
-          kind: 'wall' as const,
-          cx: (minX + maxX) / 2,
-          cy,
-          halfL: (maxX - minX) / 2 + wallThickness,
-          halfW: wallThickness / 2,
-          theta: 0,
-        }),
-      ),
+      // The row of spots ends at a kerb; walls close the other three sides.
+      {
+        id: 'outer-kerb',
+        kind: 'kerb' as const,
+        cx: (minX + maxX) / 2,
+        cy: minY - wallThickness / 2,
+        halfL: (maxX - minX) / 2 + wallThickness,
+        halfW: wallThickness / 2,
+        theta: 0,
+      },
+      {
+        id: 'wall-horizontal-1',
+        kind: 'wall' as const,
+        cx: (minX + maxX) / 2,
+        cy: maxY + wallThickness / 2,
+        halfL: (maxX - minX) / 2 + wallThickness,
+        halfW: wallThickness / 2,
+        theta: 0,
+      },
       ...[minX - wallThickness / 2, maxX + wallThickness / 2].map(
         (cx, index) => ({
           id: `wall-vertical-${String(index)}`,

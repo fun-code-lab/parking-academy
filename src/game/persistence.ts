@@ -1,12 +1,21 @@
 import type { Language } from '../i18n/i18n';
 import type { Evaluation } from '../sim/evaluation';
 import { listScenarios } from '../sim/scenario/catalog';
+import { clampMirrorTilt, MIRROR_TILT } from './mirrorTilt';
 import type { Mode } from './modes';
 
 export const STORAGE_KEY = 'parkingAcademy.v1';
-export const MODES: readonly Mode[] = ['guided', 'practice', 'exam'];
+/** Selector order: challenge sits to the right of exam (FR-29). */
+export const MODES: readonly Mode[] = [
+  'guided',
+  'practice',
+  'exam',
+  'challenge',
+];
 /** Kept apart from progress so resetting progress keeps them. */
 export const PREFERENCES_KEY = 'parkingAcademy.preferences.v1';
+/** A mirror adjustment, not progress: it survives a reset too. */
+export const MIRROR_TILT_KEY = 'parkingAcademy.mirrorTilt.v1';
 export interface Preferences {
   sensors: boolean;
   sensorSound: boolean;
@@ -51,11 +60,13 @@ function validResult(value: unknown): value is BestResult {
 export class Persistence {
   private data = defaults();
   private prefs = defaultPreferences();
+  private tilt: number = MIRROR_TILT.default;
   private storage: Pick<Storage, 'getItem' | 'setItem'> | undefined;
   constructor(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
     try {
       this.storage = storage ?? window.localStorage;
       this.loadPreferences(this.storage);
+      this.loadMirrorTilt(this.storage);
       const raw = this.storage.getItem(STORAGE_KEY);
       const parsed: unknown = raw === null ? null : JSON.parse(raw);
       if (
@@ -101,6 +112,29 @@ export class Persistence {
         if (typeof parsed[key] === 'boolean') this.prefs[key] = parsed[key];
     } catch {
       /* Corrupt preferences use defaults. */
+    }
+  }
+  private loadMirrorTilt(storage: Pick<Storage, 'getItem'>): void {
+    try {
+      const raw = storage.getItem(MIRROR_TILT_KEY);
+      const parsed: unknown = raw === null ? null : JSON.parse(raw);
+      // Out-of-range values are not ours: use the default, do not clamp.
+      if (typeof parsed === 'number' && clampMirrorTilt(parsed) === parsed)
+        this.tilt = parsed;
+    } catch {
+      /* Corrupt storage uses the default. */
+    }
+  }
+  /** Side mirror tilt in degrees (FR-28). */
+  get mirrorTilt(): number {
+    return this.tilt;
+  }
+  setMirrorTilt(degrees: number): void {
+    this.tilt = clampMirrorTilt(degrees);
+    try {
+      this.storage?.setItem(MIRROR_TILT_KEY, JSON.stringify(this.tilt));
+    } catch {
+      /* Keep the in-memory value. */
     }
   }
   get preferences(): Readonly<Preferences> {

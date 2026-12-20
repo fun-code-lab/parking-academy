@@ -1,4 +1,5 @@
 import type { InputFrame } from '../types';
+import { getScenario, listScenarios } from './catalog';
 import { mirrorInput, mirrorPose, mirrorScenario } from './mirror';
 import { createPerpRevRight } from './templates/perpRev';
 import type { Scenario } from './types';
@@ -91,6 +92,28 @@ describe('mirror', () => {
           right: left,
         });
       }
+    }
+  });
+
+  it('left challenge variants mirror the right ones', () => {
+    const rights = listScenarios({ challenge: true }).filter(
+      (item) => item.side === 'right',
+    );
+    expect(rights).toHaveLength(5);
+    for (const right of rights) {
+      const left = getScenario(right.id.replace(/-right$/, '-left'), {
+        challenge: true,
+      });
+      expect(left).toEqual(mirrorScenario(right));
+      expect(mirrorScenario(left)).toEqual(right);
+      expect(left.referenceScriptId).toBe(
+        right.referenceScriptId.replace(/-right$/, '-left'),
+      );
+      expect(left.bounds).toEqual({
+        ...right.bounds,
+        minY: -right.bounds.maxY,
+        maxY: -right.bounds.minY,
+      });
     }
   });
 });

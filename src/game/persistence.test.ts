@@ -1,6 +1,11 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Persistence, STORAGE_KEY, MODES } from './persistence';
+import {
+  Persistence,
+  MIRROR_TILT_KEY,
+  STORAGE_KEY,
+  MODES,
+} from './persistence';
 const result = {
   outcome: 'CORRECT' as const,
   score: 90,
@@ -20,8 +25,18 @@ describe('persistence', () => {
       language: 'en',
       lastMode: 'exam',
       best: {
-        'perp-rev-right': { guided: result, practice: result, exam: result },
-        'par-rev-left': { guided: result, practice: result, exam: result },
+        'perp-rev-right': {
+          guided: result,
+          practice: result,
+          exam: result,
+          challenge: result,
+        },
+        'par-rev-left': {
+          guided: result,
+          practice: result,
+          exam: result,
+          challenge: result,
+        },
       },
     });
   });
@@ -79,6 +94,22 @@ describe('persistence', () => {
       lastMode: 'guided',
       best: {},
     });
+  });
+  it('mirror tilt is saved and restored; invalid values fall back to the default', () => {
+    expect(new Persistence().mirrorTilt).toBe(-10);
+    const store = new Persistence();
+    store.setMirrorTilt(-16);
+    expect(new Persistence().mirrorTilt).toBe(-16);
+    store.resetProgress();
+    expect(new Persistence().mirrorTilt).toBe(-16);
+    store.setMirrorTilt(0);
+    expect(new Persistence().mirrorTilt).toBe(0);
+    store.setMirrorTilt(-99);
+    expect(new Persistence().mirrorTilt).toBe(-20);
+    for (const raw of ['{broken', 'null', '"-13"', '5', '-21', '{}', '1e999']) {
+      localStorage.setItem(MIRROR_TILT_KEY, raw);
+      expect(new Persistence().mirrorTilt).toBe(-10);
+    }
   });
   it('survives unavailable storage and quota failures', () => {
     const store = new Persistence({

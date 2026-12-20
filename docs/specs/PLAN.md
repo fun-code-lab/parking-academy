@@ -1790,6 +1790,385 @@ Playwright project using the SwiftShader flags; an FPS meter shown with
 
 ---
 
+## P8 — Kerbs and mirror visibility
+
+**Goal:** the player can see kerbs and pavements, both directly and in the
+side mirrors, and can tilt the side mirrors down to check the kerb.
+
+**Exit criteria:** unit and E2E suites green; all ten reference scripts still
+park collision-free; driver view overlays still clear of the mirrors.
+
+**Phase-level tests** (`e2e/first-person.spec.ts`, `e2e/layout.spec.ts`):
+- in every scenario with a kerb, the top-down canvas shows the kerb colour
+  along the target spot;
+- `mirrorTilt` changes with the tilt keys, is clamped to its range and
+  survives a reload;
+- at 560×560, 1100×460 and 1920×1080 the side mirrors are fully on screen and
+  do not overlap the minimap or sensor panel.
+
+```mermaid
+graph TD
+  P8.S1
+  P8.S2 --> P8.S3
+  P8.S1 --> P8.S4
+  P8.S3 --> P8.S4
+```
+
+Parallel: P8.S1 and P8.S2.
+
+#### P8.S1 — Visible kerbs and pavements
+
+```yaml
+id: P8.S1
+requirements: [FR-26]
+depends_on: [P7.S5]
+parallelizable_with: [P8.S2]
+tier: T2
+effort: high
+models:
+  claude-code: claude-sonnet-5-5
+  codex: gpt-6.1-sol
+  gemini: gemini-3-pro-preview
+```
+
+**Goal:** kerbs and pavements are easy to see in every scenario that has them, and perpendicular spots end at a kerb instead of a wall.
+
+**Scope:** in: kerb and pavement colours in `src/render2d/palette.ts` and the 3D
+materials (`src/render3d/scene.ts`) with clear contrast against asphalt; the
+pavement drawn in the top-down view behind every kerb; in `perpRev.ts` and
+`perpFwd.ts` replace the back wall of the spot row with a `kerb` obstacle plus
+pavement (the same 0.15 m height used for parallel). Re-run and, only if
+needed, adjust the perpendicular reference start poses (log any change in
+DECISIONS.md). out: mirror changes, new scenarios.
+
+**Tests:**
+- `templates.test.ts › perpendicular scenarios end the spot row with a kerb, not a wall`.
+- `renderer2d.test.ts › a pavement is drawn behind every kerb`.
+- `scene.test.ts › kerb and pavement colours differ clearly from asphalt` (contrast ratio ≥ 1.5).
+- `scripts.test.ts` (existing) still parks all ten variants within tolerance.
+
+**Acceptance criteria:**
+- [ ] Screenshot of one perpendicular and one parallel scenario, top-down and
+  first-person, shows the kerb as a distinct edge (attach to DECISIONS.md entry).
+
+**Definition of done:**
+- [ ] All tests listed above pass.
+- [ ] The full unit test suite of the whole project passes (no regressions).
+- [ ] Build and lint pass.
+- [ ] Acceptance criteria met.
+- [ ] PROGRESS.md updated.
+
+#### P8.S2 — Larger side mirrors pitched down
+
+```yaml
+id: P8.S2
+requirements: [FR-27]
+depends_on: [P7.S5]
+parallelizable_with: [P8.S1]
+tier: T2
+effort: medium
+models:
+  claude-code: claude-sonnet-5-5
+  codex: gpt-6.1-sol
+  gemini: gemini-3-pro-preview
+```
+
+**Goal:** side mirrors that are bigger without dominating the view and look slightly down at the kerb.
+
+**Scope:** in: `src/render3d/mirrors.ts` — enlarge `SIDE_PANE` (about +30 % area,
+keep the 2:1 render-target ratio and the NFR-2 size limits), add a `pitch`
+to `MirrorSpec` applied in `placeMirror` (default about −10°, interior mirror
+stays level), widen the side `fov` a little if the kerb is still out of
+frame; update `sidePaneOffset`/`widthBetweenSideMirrors` and the assumed
+mirror position used by `--panel-scale` (DECISIONS #75) so the bottom panels
+stay clear. out: user control of the tilt (P8.S3).
+
+**Tests:**
+- `mirrors.test.ts › side mirror cameras are pitched down by the default tilt; interior is level`.
+- `mirrors.test.ts › side panes are larger than in P7 and stay inside the view at aspect 1.0, 2.4 and 16/9`.
+- `mirrors.test.ts › render targets respect the size limits` (existing).
+- the panel-scale test from #75 updated to the new mirror position, still passing.
+
+**Acceptance criteria:**
+- [ ] Parked along the kerb in `par-rev-right`, the kerb is visible in the
+  right mirror near its bottom edge (screenshot in DECISIONS.md).
+
+**Definition of done:**
+- [ ] All tests listed above pass.
+- [ ] The full unit test suite of the whole project passes (no regressions).
+- [ ] Build and lint pass.
+- [ ] Acceptance criteria met.
+- [ ] PROGRESS.md updated.
+
+#### P8.S3 — Mirror tilt control
+
+```yaml
+id: P8.S3
+requirements: [FR-28, FR-25, FR-20]
+depends_on: [P8.S2]
+parallelizable_with: []
+tier: T2
+effort: medium
+models:
+  claude-code: claude-sonnet-5-5
+  codex: gpt-6.1-sol
+  gemini: gemini-3-pro-preview
+```
+
+**Goal:** the player can level or lower the side mirrors and the choice is remembered.
+
+**Scope:** in: a `mirrorTilt` setting (degrees, steps of 3°, range 0° to −20°,
+default from P8.S2) in `src/game/persistence.ts`; keys (proposal: `PageUp`/
+`PageDown`, reset with `Home`; log the final choice in DECISIONS.md) and an
+on-screen ▲/▼/reset control next to the mirrors, keyboard reachable (NFR-7);
+`Mirrors.setTilt(deg)` applied in `placeMirror`; `mirrorTilt` in the test
+hook; Spanish and English labels and controls help in `es.json`/`en.json`.
+Works in every mode (it is a mirror adjustment, not a driving aid). out: per-
+mirror independent tilt.
+
+**Tests:**
+- `mirrors.test.ts › setTilt changes the pitch of both side cameras and clamps to the range`.
+- `persistence.test.ts › mirror tilt is saved and restored; invalid values fall back to the default`.
+- `input.test.ts › tilt keys step the tilt and reset restores the default`.
+- `i18n.test.ts` (existing key-parity test) passes with the new keys.
+
+**Acceptance criteria:**
+- [ ] With the control the kerb can be brought into the middle of the mirror
+  and back to a level view, by keyboard and by mouse/touch.
+
+**Definition of done:**
+- [ ] All tests listed above pass.
+- [ ] The full unit test suite of the whole project passes (no regressions).
+- [ ] Build and lint pass.
+- [ ] Acceptance criteria met.
+- [ ] PROGRESS.md updated.
+
+#### P8.S4 — P8 E2E and visual check
+
+```yaml
+id: P8.S4
+requirements: [FR-26, FR-27, FR-28]
+depends_on: [P8.S1, P8.S3]
+parallelizable_with: []
+tier: T2
+effort: medium
+models:
+  claude-code: claude-sonnet-5-5
+  codex: gpt-6.1-sol
+  gemini: gemini-3-pro-preview
+```
+
+**Goal:** phase-level E2E specs and a visual regression pass.
+
+**Scope:** in: the phase-level tests above in `e2e/first-person.spec.ts` and
+`e2e/layout.spec.ts`; README controls updated with the tilt keys. out: new
+features.
+
+**Tests:**
+- the phase-level E2E list of P8.
+
+**Acceptance criteria:**
+- [ ] Manual check on desktop: mirrors are readable, not oversized, FPS still
+  ≥ 50 at 1080p (record in DECISIONS.md).
+
+**Definition of done:**
+- [ ] All tests listed above pass.
+- [ ] The full unit test suite of the whole project passes (no regressions).
+- [ ] Build and lint pass.
+- [ ] Acceptance criteria met.
+- [ ] PROGRESS.md updated.
+
+---
+
+## P9 — Challenge mode
+
+**Goal:** a "Challenge" mode with Practice rules and much less room to
+manoeuvre, for the tight car parks and streets found in real life.
+
+**Exit criteria:** every catalogue scenario has a challenge geometry whose
+reference script parks collision-free within tolerance; the mode is
+selectable to the right of Exam; unit and E2E suites green.
+
+**Phase-level tests** (`e2e/modes.spec.ts`):
+- the mode selector shows Guided, Practice, Exam, Challenge in that order;
+- selecting Challenge loads the scenario with `mode: 'challenge'` and the
+  narrow geometry (hook bounds smaller than in Practice, same target polygon);
+- Practice rules apply: no hints, no ghost, warnings shown, sensors and
+  minimap available, no time limit;
+- the demo ("Watch the manoeuvre") in Challenge plays the challenge
+  reference script and parks.
+
+```mermaid
+graph TD
+  P9.S1 --> P9.S2
+  P9.S1 --> P9.S3
+  P9.S2 --> P9.S4
+  P9.S3 --> P9.S4
+```
+
+Parallel: P9.S2 and P9.S3 after P9.S1.
+
+#### P9.S1 — Challenge geometry for every template
+
+```yaml
+id: P9.S1
+requirements: [FR-29, FR-9]
+depends_on: [P8.S4]
+parallelizable_with: []
+tier: T3
+effort: high
+models:
+  claude-code: claude-opus-5-5
+  codex: gpt-6.1-sol
+  gemini: gemini-3-pro-preview
+```
+
+**Goal:** a narrower manoeuvring space for each template, with the target spot unchanged.
+
+**Scope:** in: a `CHALLENGE_GEOMETRY` per template (perpendicular, parallel, angled)
+built with the existing geometry parameters — smaller `aisleWidth` and tighter
+`bounds`, closed by obstacles on the far side of the aisle (parked cars or a
+wall/kerb, as on a real street) — and `getScenario(id, { challenge: true })`
+in `src/sim/scenario/catalog.ts` covering the ten variants (mirror transform
+included). Starting values to calibrate (log the final ones in DECISIONS.md):
+perpendicular aisle 6 → 4.5 m, angled 6 → 4 m, parallel lane 6 → 3.8 m with
+cars parked opposite. Must be solvable with the default vehicle (turning
+radius from `config.ts`). Do not touch tolerances in `config.ts`. out: UI.
+
+**Tests:**
+- `catalog.test.ts › every challenge scenario keeps the target polygon and heading of its normal variant`.
+- `catalog.test.ts › every challenge scenario has a smaller aisle and smaller bounds area than its normal variant`.
+- `catalog.test.ts › challenge start pose is collision-free and inside bounds`.
+- `mirror.test.ts › left challenge variants mirror the right ones`.
+
+**Acceptance criteria:**
+- [ ] The reduced space is at least 20 % smaller in area than the normal one
+  for every template.
+
+**Definition of done:**
+- [ ] All tests listed above pass.
+- [ ] The full unit test suite of the whole project passes (no regressions).
+- [ ] Build and lint pass.
+- [ ] Acceptance criteria met.
+- [ ] PROGRESS.md updated.
+
+#### P9.S2 — Challenge reference scripts
+
+```yaml
+id: P9.S2
+requirements: [FR-11, FR-29]
+depends_on: [P9.S1]
+parallelizable_with: [P9.S3]
+tier: T3
+effort: high
+models:
+  claude-code: claude-opus-5-5
+  codex: gpt-6.1-sol
+  gemini: gemini-3-pro-preview
+```
+
+**Goal:** a validated reference manoeuvre for each challenge scenario, used for evaluation and the demo.
+
+**Scope:** in: ten challenge scripts in `src/sim/reference/` (more direction changes
+are expected; keep them human-plausible), registered so that the evaluation
+(FR-15) and the diagnosis compare against the challenge reference, and key
+events/captions for the demo. If a geometry from P9.S1 cannot be solved
+cleanly in 3 attempts, widen that aisle by the smallest step that works and
+log it in DECISIONS.md. out: UI.
+
+**Tests:**
+- `scripts.test.ts › every challenge script parks collision-free within 0.15 m and 2°`.
+- `recorder.test.ts › challenge references replay exactly`.
+- `diagnosis.test.ts › challenge reference attempts diagnose cleanly`.
+
+**Acceptance criteria:**
+- [ ] No challenge script needs more than 3 extra direction changes over its
+  normal counterpart (otherwise record why in DECISIONS.md).
+
+**Definition of done:**
+- [ ] All tests listed above pass.
+- [ ] The full unit test suite of the whole project passes (no regressions).
+- [ ] Build and lint pass.
+- [ ] Acceptance criteria met.
+- [ ] PROGRESS.md updated.
+
+#### P9.S3 — Challenge mode rules and selector
+
+```yaml
+id: P9.S3
+requirements: [FR-29, FR-13, FR-19, FR-25]
+depends_on: [P9.S1]
+parallelizable_with: [P9.S2]
+tier: T2
+effort: medium
+models:
+  claude-code: claude-sonnet-5-5
+  codex: gpt-6.1-sol
+  gemini: gemini-3-pro-preview
+```
+
+**Goal:** the player can choose Challenge to the right of Exam and play with Practice rules.
+
+**Scope:** in: `'challenge'` in `Mode` with the Practice rules in `MODE_RULES`,
+`MINIMAP_ALLOWED` and `SENSORS_ALLOWED` (`src/game/modes.ts`); `Session`
+loads the challenge geometry for this mode; the button to the right of
+Exam in the router/menu (keyboard reachable); "Desafío"/"Challenge" texts
+and a one-line description in `es.json`/`en.json`; results screen and saved
+progress record the mode; the top-down camera and minimap frame the smaller
+bounds. out: new scoring rules (Challenge uses the Practice evaluation).
+
+**Tests:**
+- `modes.test.ts › challenge rules equal practice rules`.
+- `session.test.ts › challenge mode loads the challenge geometry with the same target`.
+- `router.test.ts › mode buttons render in order guided, practice, exam, challenge`.
+- `i18n.test.ts` key parity with the new keys.
+
+**Acceptance criteria:**
+- [ ] The button sits to the right of Exam and reads "Desafío" in Spanish.
+
+**Definition of done:**
+- [ ] All tests listed above pass.
+- [ ] The full unit test suite of the whole project passes (no regressions).
+- [ ] Build and lint pass.
+- [ ] Acceptance criteria met.
+- [ ] PROGRESS.md updated.
+
+#### P9.S4 — Challenge E2E and documentation
+
+```yaml
+id: P9.S4
+requirements: [FR-29]
+depends_on: [P9.S2, P9.S3]
+parallelizable_with: []
+tier: T2
+effort: medium
+models:
+  claude-code: claude-sonnet-5-5
+  codex: gpt-6.1-sol
+  gemini: gemini-3-pro-preview
+```
+
+**Goal:** phase-level E2E specs and user documentation for Challenge.
+
+**Scope:** in: the phase-level tests above in `e2e/modes.spec.ts`; README section on
+the modes updated. out: new features.
+
+**Tests:**
+- the phase-level E2E list of P9.
+
+**Acceptance criteria:**
+- [ ] Manual check: every challenge scenario feels clearly tighter than
+  Practice and can be completed by hand (record in DECISIONS.md).
+
+**Definition of done:**
+- [ ] All tests listed above pass.
+- [ ] The full unit test suite of the whole project passes (no regressions).
+- [ ] Build and lint pass.
+- [ ] Acceptance criteria met.
+- [ ] PROGRESS.md updated.
+
+---
+
 ## Requirement coverage
 
 | Requirement | Subtasks |
@@ -1826,3 +2205,7 @@ Playwright project using the SwiftShader flags; an FPS meter shown with
 | NFR-7 | P6.S2, P6.S7 |
 | NFR-8 | P0.S1, P0.S3 |
 | NFR-9 | P1.S1 |
+| FR-26 | P8.S1, P8.S4 |
+| FR-27 | P8.S2, P8.S4 |
+| FR-28 | P8.S3, P8.S4 |
+| FR-29 | P9.S1, P9.S2, P9.S3, P9.S4 |

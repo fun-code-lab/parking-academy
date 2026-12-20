@@ -1,26 +1,48 @@
 import { DEFAULT_VEHICLE_CONFIG } from '../../config';
 import type { Scenario } from '../types';
 import { parallelGuidance } from './guidanceSteps';
+import { oppositeCars } from './oppositeCars';
 
 export interface ParallelGeometry {
   readonly spotLength: number;
   readonly spotWidth: number;
   readonly aisleWidth: number;
+  /** Free length between each end car and the end of the bounds. */
+  readonly sideMargin?: number;
+  /** Close the far side of the lane with a row of parked cars. */
+  readonly carsOpposite?: boolean;
 }
 
 export const DEFAULT_PARALLEL_GEOMETRY: ParallelGeometry = Object.freeze({
   spotLength: 6,
   spotWidth: 2.2,
   aisleWidth: 6,
+  sideMargin: 4,
+  carsOpposite: false,
+});
+
+/** Challenge mode (FR-29): a 3.8 m lane with cars parked on its far side. */
+export const CHALLENGE_PARALLEL_GEOMETRY: ParallelGeometry = Object.freeze({
+  spotLength: 6,
+  spotWidth: 2.2,
+  aisleWidth: 3.8,
+  sideMargin: 3,
+  carsOpposite: true,
 });
 
 export function createParRevRight(
   geometry: ParallelGeometry = DEFAULT_PARALLEL_GEOMETRY,
 ): Scenario {
-  const { spotLength, spotWidth, aisleWidth } = geometry;
+  const {
+    spotLength,
+    spotWidth,
+    aisleWidth,
+    sideMargin = 4,
+    carsOpposite = false,
+  } = geometry;
   const { length, width, rearOverhang } = DEFAULT_VEHICLE_CONFIG;
   const halfGap = spotLength / 2;
-  const minX = -halfGap - length - 4;
+  const minX = -halfGap - length - sideMargin;
   const maxX = -minX;
   const kerbEdge = {
     from: { x: -halfGap, y: -spotWidth },
@@ -91,6 +113,7 @@ export function createParRevRight(
         halfW: 0.1,
         theta: 0,
       },
+      ...(carsOpposite ? oppositeCars(minX, maxX, aisleWidth) : []),
     ],
   };
 }

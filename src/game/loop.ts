@@ -33,7 +33,9 @@ export class GameLoop {
       if (action === 'restart') this.session.restart();
       if (action === 'toggleView') this.session.toggleView();
     }
-    if (actions.some((action) => action !== 'toggleView')) this.resetClock();
+    // View and mirror actions must not drop simulation time.
+    if (actions.some((action) => action === 'pause' || action === 'restart'))
+      this.resetClock();
   }
   frame(timestamp: number): void {
     this.processActions();

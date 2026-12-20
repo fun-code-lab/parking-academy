@@ -181,8 +181,12 @@ export function mirrorGuidanceStep(step: GuidanceStep): GuidanceStep {
   };
 }
 
-function distanceToPath(point: Vec2, reference: ScriptResult): number {
-  let distance = Infinity;
+/** Stops at the first segment in range: this runs on every guided tick. */
+function isNearPath(
+  point: Vec2,
+  reference: ScriptResult,
+  limit: number,
+): boolean {
   for (const [index, sample] of reference.trajectory.entries()) {
     const a = sample.rear;
     const b = reference.trajectory[index + 1]?.rear ?? a;
@@ -192,12 +196,9 @@ function distanceToPath(point: Vec2, reference: ScriptResult): number {
       squaredLength === 0
         ? 0
         : Math.max(0, Math.min(1, dot(sub(point, a), edge) / squaredLength));
-    distance = Math.min(
-      distance,
-      length(sub(point, add(a, scale(edge, fraction)))),
-    );
+    if (length(sub(point, add(a, scale(edge, fraction)))) <= limit) return true;
   }
-  return distance;
+  return false;
 }
 
 /** Use the reference approach direction, even if the player changes gear. */
@@ -281,7 +282,7 @@ export class GuidanceEngine {
     step: GuidanceStep,
     state: Readonly<VehicleState>,
   ): string | undefined {
-    if (distanceToPath(state.pose, this.reference) > 1.5 + 1e-12)
+    if (!isNearPath(state.pose, this.reference, 1.5 + 1e-12))
       return 'hint.corrective.path';
     if (step.marker) {
       const along = distanceAlong(

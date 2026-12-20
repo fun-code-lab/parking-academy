@@ -15,6 +15,7 @@ import {
   COCKPIT_LAYER,
   INTERIOR_MIRROR_MAX_SIZE,
   MIRROR_NAMES,
+  SIDE_MIRROR_DEFAULT_PITCH,
   SIDE_MIRROR_MAX_SIZE,
   createMirrors,
   hideFromMirrors,
@@ -56,8 +57,13 @@ test('three mirror cameras look backwards relative to heading', () => {
     for (const mirror of mirrors.mirrors) {
       const look = mirror.camera.getWorldDirection(new Vector3());
       // Within ≈ 10° of straight back, never sideways or forwards.
-      expect(look.dot(forward)).toBeLessThan(-0.98);
-      expect(look.y).toBeCloseTo(0, 9);
+      const heading = look.clone().setY(0).normalize();
+      expect(heading.dot(forward)).toBeLessThan(-0.98);
+      // The interior mirror is level; the side mirrors have the default tilt.
+      expect(look.y).toBeCloseTo(
+        mirror.name === 'interior' ? 0 : Math.sin(SIDE_MIRROR_DEFAULT_PITCH),
+        9,
+      );
       const toLeft = look.dot(left);
       if (mirror.name === 'left') expect(toLeft).toBeGreaterThan(0);
       if (mirror.name === 'right') expect(toLeft).toBeLessThan(0);
@@ -263,4 +269,82 @@ test('side panes stay on screen and clear of the minimap and each other', () => 
     }
     mirrors.dispose();
   }
+});
+
+test('side mirror cameras are pitched down by the default tilt; interior is level', () => {
+  expect((SIDE_MIRROR_DEFAULT_PITCH * 180) / Math.PI).toBeCloseTo(-10, 9);
+  const mirrors = createMirrors();
+  for (const pose of POSES) {
+    mirrors.update(pose);
+    for (const { name, camera } of mirrors.mirrors) {
+      const look = camera.getWorldDirection(new Vector3());
+      expect(Math.asin(look.y)).toBeCloseTo(
+        name === 'interior' ? 0 : SIDE_MIRROR_DEFAULT_PITCH,
+        9,
+      );
+      // Tilted only: the horizon stays level.
+      const across = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      expect(across.y).toBeCloseTo(0, 9);
+    }
+  }
+  mirrors.dispose();
+});
+
+test('side panes are larger than in P7 and stay inside the view at aspect 1.0, 2.4 and 16/9', () => {
+  const previousArea = 0.32 * 0.16;
+  for (const aspect of [1, 2.4, 16 / 9]) {
+    const driver = createDriverCamera(aspect);
+    const mirrors = createMirrors();
+    driver.add(mirrors.group);
+    mirrors.layout(aspect);
+    driver.updateMatrixWorld(true);
+    for (const name of ['left', 'right'] as const) {
+      const { pane } = mirrorOf(mirrors.mirrors, name);
+      const size = new Box3().setFromObject(pane).getSize(new Vector3());
+      expect(size.x / size.y).toBeCloseTo(2, 9);
+      expect((size.x * size.y) / previousArea).toBeGreaterThan(1.25);
+      expect((size.x * size.y) / previousArea).toBeLessThan(1.35);
+      const frame = mirrors.group.getObjectByName(`mirror-frame-${name}`);
+      if (!frame) throw new Error(`missing frame ${name}`);
+      const box = new Box3().setFromObject(frame);
+      const low = box.min.clone().project(driver);
+      const high = box.max.clone().project(driver);
+      expect(low.x).toBeGreaterThanOrEqual(-1);
+      expect(high.x).toBeLessThanOrEqual(1);
+      expect(low.y).toBeGreaterThanOrEqual(-1);
+      expect(high.y).toBeLessThanOrEqual(1);
+      // Each pane keeps to its own half of the view.
+      if (name === 'left') expect(high.x).toBeLessThan(0);
+      else expect(low.x).toBeGreaterThan(0);
+    }
+    mirrors.dispose();
+  }
+});
+
+test('setTilt changes the pitch of both side cameras and clamps to the range', () => {
+  const mirrors = createMirrors();
+  const pose: Pose = { x: 2, y: 1, theta: 0.7 };
+  mirrors.update(pose);
+  const degrees = (name: MirrorName) => {
+    const { camera } = mirrorOf(mirrors.mirrors, name);
+    const look = camera.getWorldDirection(new Vector3());
+    return (Math.asin(look.y) * 180) / Math.PI;
+  };
+  for (const [requested, applied] of [
+    [0, 0],
+    [-16, -16],
+    [-20, -20],
+    [-45, -20],
+    [12, 0],
+  ] as const) {
+    mirrors.setTilt(requested);
+    // At once, and still after the cameras are moved again.
+    for (const move of [false, true]) {
+      if (move) mirrors.update(pose);
+      expect(degrees('left')).toBeCloseTo(applied, 9);
+      expect(degrees('right')).toBeCloseTo(applied, 9);
+      expect(degrees('interior')).toBeCloseTo(0, 9);
+    }
+  }
+  mirrors.dispose();
 });

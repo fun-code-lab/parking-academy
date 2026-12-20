@@ -1,4 +1,4 @@
-export type Mode = 'guided' | 'practice' | 'exam';
+export type Mode = 'guided' | 'practice' | 'exam' | 'challenge';
 
 export interface ModeRules {
   readonly hints: boolean;
@@ -18,6 +18,7 @@ export const MINIMAP_ALLOWED: Readonly<Record<Mode, boolean>> = Object.freeze({
   guided: true,
   practice: true,
   exam: false,
+  challenge: true,
 });
 
 /** Parking sensors are a driving aid, so exam mode hides them. */
@@ -25,6 +26,18 @@ export const SENSORS_ALLOWED: Readonly<Record<Mode, boolean>> = Object.freeze({
   guided: true,
   practice: true,
   exam: false,
+  challenge: true,
+});
+
+/** FR-13; FR-29 challenge plays by the same rules in less room. */
+const PRACTICE_RULES: Readonly<ModeRules> = Object.freeze({
+  hints: false,
+  ghost: false,
+  referencePath: false,
+  centerKey: false,
+  invasionWarning: true,
+  collisionWarning: true,
+  timeLimit: null,
 });
 
 export const MODE_RULES: Readonly<Record<Mode, Readonly<ModeRules>>> =
@@ -38,15 +51,7 @@ export const MODE_RULES: Readonly<Record<Mode, Readonly<ModeRules>>> =
       collisionWarning: true,
       timeLimit: null,
     }),
-    practice: Object.freeze({
-      hints: false,
-      ghost: false,
-      referencePath: false,
-      centerKey: false,
-      invasionWarning: true,
-      collisionWarning: true,
-      timeLimit: null,
-    }),
+    practice: PRACTICE_RULES,
     exam: Object.freeze({
       hints: false,
       ghost: false,
@@ -56,4 +61,5 @@ export const MODE_RULES: Readonly<Record<Mode, Readonly<ModeRules>>> =
       collisionWarning: true,
       timeLimit: 300,
     }),
+    challenge: PRACTICE_RULES,
   });

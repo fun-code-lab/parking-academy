@@ -15,6 +15,7 @@ import {
   type Object3D,
 } from 'three';
 import { palette } from '../render2d/palette';
+import { outerSide, pavementBehind } from '../render2d/pavement';
 import { sceneBounds } from '../render2d/renderer2d';
 import { DEFAULT_VEHICLE_CONFIG, type VehicleConfig } from '../sim/config';
 import { carObb } from '../sim/vehicle/kinematics';
@@ -31,7 +32,7 @@ import {
   createSky,
   SKY_COLORS,
 } from './environment';
-import { createStreet, PAVEMENT_WIDTH, type Street } from './street';
+import { createStreet, type Street } from './street';
 
 /** Visual heights in metres; collision geometry stays two-dimensional. */
 export const OBSTACLE_HEIGHT: Readonly<Record<Obstacle['kind'], number>> =
@@ -120,40 +121,27 @@ function wallCap(wall: Obstacle, material: Material): Mesh {
   return mesh;
 }
 
-/** +1 or −1: the side of the kerb that faces away from the parking area. */
-function outerSide(kerb: Obstacle, centre: Vec2): 1 | -1 {
-  return -(kerb.cx - centre.x) * Math.sin(kerb.theta) +
-    (kerb.cy - centre.y) * Math.cos(kerb.theta) >=
-    0
-    ? 1
-    : -1;
-}
-
 /** A slab on the side of the kerb that faces away from the parking area. */
-function pavement(kerb: Obstacle, centre: Vec2, material: Material): Mesh {
-  const normal = { x: -Math.sin(kerb.theta), y: Math.cos(kerb.theta) };
-  const away = outerSide(kerb, centre);
-  const offset = away * (kerb.halfW + PAVEMENT_WIDTH / 2);
+function pavement(kerb: Obstacle, bounds: Rect, material: Material): Mesh {
+  const slab = pavementBehind(kerb, bounds);
   // A hair lower than the kerb, which stays visible as a separate edge.
   const height = OBSTACLE_HEIGHT.kerb - 0.01;
   const mesh = new Mesh(
-    new BoxGeometry(2 * kerb.halfL, height, PAVEMENT_WIDTH),
+    new BoxGeometry(2 * slab.halfL, height, 2 * slab.halfW),
     material,
   );
   mesh.name = `pavement:${kerb.id}`;
-  mesh.position.copy(
-    worldToThree(
-      kerb.cx + normal.x * offset,
-      kerb.cy + normal.y * offset,
-      height / 2,
-    ),
-  );
-  mesh.rotation.y = headingToYaw(kerb.theta);
+  mesh.position.copy(worldToThree(slab.cx, slab.cy, height / 2));
+  mesh.rotation.y = headingToYaw(slab.theta);
   return mesh;
 }
 
-/** Kerbed scenarios (parallel and angled) are on a street; others have walls. */
-function streetsFor(scenario: Scenario, bounds: Rect, centre: Vec2): Street[] {
+/**
+ * Parallel and angled scenarios are on a street; perpendicular ones are in a
+ * walled car park, where the kerb only closes the row of spots.
+ */
+function streetsFor(scenario: Scenario, bounds: Rect): Street[] {
+  if (scenario.manoeuvre === 'perpendicular') return [];
   const roadWidth = bounds.maxY - bounds.minY;
   // In angled parking the aisle is beyond the bays: keep the dashes out of it.
   const centreLine =
@@ -162,7 +150,7 @@ function streetsFor(scenario: Scenario, bounds: Rect, centre: Vec2): Street[] {
     .filter((obstacle) => obstacle.kind === 'kerb')
     .map((kerb) =>
       createStreet(kerb, {
-        side: outerSide(kerb, centre),
+        side: outerSide(kerb, bounds),
         roadWidth,
         centreLine,
       }),
@@ -271,19 +259,15 @@ export function buildScene(
 
   const trim = new Group();
   trim.name = 'trim';
-  const centre = {
-    x: (bounds.minX + bounds.maxX) / 2,
-    y: (bounds.minY + bounds.maxY) / 2,
-  };
   for (const obstacle of scenario.obstacles) {
     if (obstacle.kind === 'wall')
       trim.add(wallCap(obstacle, materials.wallCap));
     if (obstacle.kind === 'kerb')
-      trim.add(pavement(obstacle, centre, materials.pavement));
+      trim.add(pavement(obstacle, bounds, materials.pavement));
   }
   scene.add(trim);
 
-  const streets: Street[] = streetsFor(scenario, bounds, centre);
+  const streets: Street[] = streetsFor(scenario, bounds);
   for (const street of streets) scene.add(street.group);
 
   const shadows = new Group();
