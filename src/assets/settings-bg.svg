@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f4a"/><stop offset="1" stop-color="#1b1e25"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb3ff"/><stop offset="1" stop-color="#1f6ec0"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff3c4" stop-opacity="0.8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+    <g id="car">
+      <ellipse cx="260" cy="190" rx="250" ry="14" fill="#000" opacity="0.45"/>
+      <path d="M20 150 L30 112 Q40 98 70 94 L160 84 Q190 40 250 36 L350 36 Q400 40 430 84 L478 94 Q500 100 502 128 L504 150 Q504 164 490 164 L30 164 Q18 164 20 150 Z" fill="url(#body)"/>
+      <path d="M178 84 Q200 52 252 48 L292 48 L292 84 Z" fill="#1c2438"/>
+      <path d="M304 48 L350 48 Q386 52 408 84 L304 84 Z" fill="#1c2438"/>
+      <rect x="292" y="48" width="12" height="40" fill="#c8402a"/>
+      <rect x="470" y="110" width="30" height="14" rx="4" fill="#ffe9a8"/>
+      <rect x="22" y="116" width="22" height="14" rx="4" fill="#ff3b3b"/>
+      <circle cx="120" cy="164" r="34" fill="#0d0f14"/><circle cx="120" cy="164" r="17" fill="#9aa5b8"/>
+      <circle cx="398" cy="164" r="34" fill="#0d0f14"/><circle cx="398" cy="164" r="17" fill="#9aa5b8"/>
+    </g>
+  </defs>
+  <rect width="1600" height="900" fill="#262a33"/>
+  <rect x="0" y="0" width="1600" height="90" fill="#1a1d24"/>
+  <g fill="#454b58"><rect x="140" y="90" width="90" height="480"/><rect x="560" y="90" width="90" height="480"/><rect x="980" y="90" width="90" height="480"/><rect x="1400" y="90" width="90" height="480"/></g>
+  <g fill="#ffcf3a"><path d="M140 480h90v30h-90zM560 480h90v30h-90zM980 480h90v30h-90zM1400 480h90v30h-90z" opacity="0.9"/></g>
+  <g>
+    <rect x="300" y="86" width="140" height="10" rx="5" fill="#fff3c4"/><circle cx="370" cy="96" r="150" fill="url(#glow)" opacity="0.55"/>
+    <rect x="730" y="86" width="140" height="10" rx="5" fill="#fff3c4"/><circle cx="800" cy="96" r="150" fill="url(#glow)" opacity="0.55"/>
+    <rect x="1160" y="86" width="140" height="10" rx="5" fill="#fff3c4"/><circle cx="1230" cy="96" r="150" fill="url(#glow)" opacity="0.55"/>
+  </g>
+  <rect x="640" y="260" width="320" height="80" rx="12" fill="#2f6df0"/>
+  <text x="800" y="318" font-family="system-ui, sans-serif" font-size="52" font-weight="800" fill="#fff" text-anchor="middle">P-1</text>
+  <rect x="0" y="570" width="1600" height="330" fill="url(#floor)"/>
+  <g stroke="#e8edf5" stroke-width="6" opacity="0.75"><line x1="40" y1="610" x2="-120" y2="900"/><line x1="360" y1="610" x2="300" y2="900"/><line x1="700" y1="610" x2="700" y2="900"/><line x1="1040" y1="610" x2="1100" y2="900"/><line x1="1380" y1="610" x2="1520" y2="900"/><line x1="1700" y1="610" x2="1900" y2="900"/></g>
+  <use href="#car" transform="translate(120 700) scale(0.5)"/>
+  <use href="#car" transform="translate(1130 700) scale(-0.5 0.5)" style="filter:hue-rotate(120deg)"/>
+</svg>
