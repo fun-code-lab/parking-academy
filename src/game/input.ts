@@ -37,6 +37,8 @@ function actionFor(code: string): Action | undefined {
 /** Live controls sampled by the caller once per simulation tick. */
 export class KeyboardInput {
   private readonly held = new Set<string>();
+  /** Keys held by each finger on the touch pad, by pointer id. */
+  private readonly fingers = new Map<number, readonly string[]>();
   private actions: Action[] = [];
   private enabled = true;
 
@@ -52,14 +54,36 @@ export class KeyboardInput {
     document.addEventListener('visibilitychange', this.clear);
   }
 
+  /** A finger lands on the touch pad, holding the given key codes. */
+  touchDown(pointerId: number, codes: readonly string[]): void {
+    if (this.enabled) this.fingers.set(pointerId, codes);
+  }
+
+  /** A finger slides; ignored if it did not land or was let go by `clear`. */
+  touchMove(pointerId: number, codes: readonly string[]): void {
+    if (this.fingers.has(pointerId)) this.fingers.set(pointerId, codes);
+  }
+
+  touchUp(pointerId: number): void {
+    this.fingers.delete(pointerId);
+  }
+
+  /** Key codes held by the touch pad, for it to show them. */
+  get touched(): readonly string[] {
+    return [...new Set([...this.fingers.values()].flat())];
+  }
+
   sample(): InputFrame {
+    const touched = this.touched;
+    const held = (code: string): boolean =>
+      this.held.has(code) || touched.includes(code);
     return {
-      up: this.held.has('ArrowUp'),
-      down: this.held.has('ArrowDown'),
-      left: this.held.has('ArrowLeft'),
-      right: this.held.has('ArrowRight'),
-      brake: this.held.has('Space'),
-      center: this.held.has('KeyC'),
+      up: held('ArrowUp'),
+      down: held('ArrowDown'),
+      left: held('ArrowLeft'),
+      right: held('ArrowRight'),
+      brake: held('Space'),
+      center: held('KeyC'),
     };
   }
 
@@ -100,6 +124,7 @@ export class KeyboardInput {
 
   private readonly clear = (): void => {
     this.held.clear();
+    this.fingers.clear();
     this.actions = [];
   };
 }

@@ -20,11 +20,14 @@ export interface Preferences {
   sensors: boolean;
   sensorSound: boolean;
   collisionSound: boolean;
+  /** Minimap of the driver view. */
+  minimap: boolean;
 }
 const defaultPreferences = (): Preferences => ({
   sensors: true,
   sensorSound: true,
   collisionSound: true,
+  minimap: true,
 });
 export interface BestResult extends Evaluation {
   readonly date: string;
@@ -108,7 +111,12 @@ export class Persistence {
       const raw = storage.getItem(PREFERENCES_KEY);
       const parsed: unknown = raw === null ? null : JSON.parse(raw);
       if (!object(parsed)) return;
-      for (const key of ['sensors', 'sensorSound', 'collisionSound'] as const)
+      for (const key of [
+        'sensors',
+        'sensorSound',
+        'collisionSound',
+        'minimap',
+      ] as const)
         if (typeof parsed[key] === 'boolean') this.prefs[key] = parsed[key];
     } catch {
       /* Corrupt preferences use defaults. */

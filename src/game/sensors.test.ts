@@ -43,6 +43,7 @@ describe('preferences', () => {
       sensors: true,
       sensorSound: true,
       collisionSound: true,
+      minimap: true,
     });
   });
 
@@ -54,6 +55,7 @@ describe('preferences', () => {
       sensors: true,
       sensorSound: false,
       collisionSound: true,
+      minimap: true,
     });
     localStorage.setItem(
       PREFERENCES_KEY,

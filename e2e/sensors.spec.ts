@@ -78,6 +78,7 @@ test('Settings shows both sensor switches', async ({ page }) => {
   expect(JSON.parse(saved ?? '{}')).toEqual({
     sensors: false,
     sensorSound: true,
+    minimap: true,
     collisionSound: true,
   });
 });

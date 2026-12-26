@@ -74,6 +74,7 @@ export function createViewSwitch(
   onUnavailable: (error: unknown) => void,
   loader: FirstPersonLoader = loadThree,
   tilt: MirrorTiltStore = memoryTilt(),
+  minimapEnabled: () => boolean = () => true,
 ) {
   const canvas3d = document.createElement('canvas');
   canvas3d.id = 'game3d';
@@ -160,7 +161,7 @@ export function createViewSwitch(
     const scale = panelScale(canvas3d.clientHeight).toFixed(3);
     if (root.getPropertyValue('--panel-scale') !== scale)
       root.setProperty('--panel-scale', scale);
-    if (session.minimapVisible) {
+    if (session.minimapVisible && minimapEnabled()) {
       if (!minimap.isConnected) canvas3d.after(minimap);
       minimap.setAttribute('aria-label', t('minimap'));
       const ctx = minimap.getContext('2d');
