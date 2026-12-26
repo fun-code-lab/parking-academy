@@ -284,3 +284,115 @@ select {
 .setting-toggle input {
   margin-right: 8px;
 }
+
+/* Driving pad for phones and tablets, bottom-left while driving. */
+body.touch {
+  --pad-size: clamp(132px, 34vmin, 180px);
+  -webkit-tap-highlight-color: transparent;
+}
+body.touch button,
+body.touch label {
+  touch-action: manipulation;
+}
+.touch-pad {
+  position: fixed;
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  box-sizing: border-box;
+  width: var(--pad-size);
+  height: var(--pad-size);
+  border: 2px solid #c0d0e0;
+  border-radius: 50%;
+  background: rgba(20, 26, 34, 0.75);
+  /* A finger on the pad never scrolls, zooms or selects. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.touch-key {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30%;
+  height: 30%;
+  border-radius: 8px;
+  font-size: calc(var(--pad-size) / 7);
+  color: #c0d0e0;
+  pointer-events: none;
+}
+.touch-key[data-code='ArrowUp'] {
+  top: 4%;
+  left: 35%;
+}
+.touch-key[data-code='ArrowDown'] {
+  bottom: 4%;
+  left: 35%;
+}
+.touch-key[data-code='ArrowLeft'] {
+  top: 35%;
+  left: 4%;
+}
+.touch-key[data-code='ArrowRight'] {
+  top: 35%;
+  right: 4%;
+}
+.touch-key[data-code='Space'] {
+  top: 35%;
+  left: 35%;
+  border: 2px solid #c0d0e0;
+  border-radius: 50%;
+}
+.touch-key.pressed {
+  background: #ffdf60;
+  color: #202630;
+}
+/* The minimap moves aside: next to the pad, or above it when held upright. */
+body.touch .minimap {
+  left: calc(var(--pad-size) + 20px + env(safe-area-inset-left, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+@media (orientation: portrait) {
+  body.touch .minimap {
+    left: 10px;
+    bottom: calc(var(--pad-size) + 20px + env(safe-area-inset-bottom, 0px));
+    /* As wide as the pad, so it stays below the mirrors. */
+    width: var(--pad-size);
+    height: calc(var(--pad-size) * 0.65);
+  }
+}
+/*
+ * The top-down view leaves room for the pad instead of being covered by it.
+ * A margin, not padding: the renderer sizes the drawing from the client box.
+ */
+body.touch-driving #game {
+  width: calc(100% - var(--pad-size) - 20px);
+  margin-left: calc(var(--pad-size) + 20px);
+}
+@media (orientation: portrait) {
+  body.touch-driving #game {
+    width: 100%;
+    margin: 0 0 calc(var(--pad-size) + 20px);
+  }
+}
+/* A short, small screen keeps most of its height for the game. */
+@media (max-height: 500px), (max-width: 500px) {
+  body.touch #hud {
+    gap: 2px 10px;
+    padding: 4px 8px;
+    min-height: 0;
+    font-size: 12px;
+  }
+  body.touch #hud strong {
+    flex-basis: auto;
+  }
+  body.touch #hud button {
+    margin: 0;
+    padding: 5px 10px;
+  }
+  body.touch .hint-panel {
+    padding: 4px 8px;
+  }
+}

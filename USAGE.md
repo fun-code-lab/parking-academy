@@ -4,7 +4,8 @@ Parking Academy is a browser game that teaches you to park a car. You practise
 perpendicular, parallel and angled parking, learn when to turn the wheel and
 when to go forward or backward, and get an explanation of your mistakes.
 
-It runs offline on a desktop computer and is played with the keyboard.
+It runs offline. It is played with the keyboard on a computer, or with an
+on-screen pad on a phone or tablet.
 
 ## 1. Getting started
 
@@ -65,6 +66,19 @@ Keys can be combined: ↓ and ← together reverse while turning the wheel left.
   you reverse.
 
 The car is 4.2 m long and 1.8 m wide.
+
+### Phones and tablets
+
+While driving, a pad appears in the bottom-left corner:
+
+- ▲ and ▼ drive forward and reverse, ◀ and ▶ turn the steering wheel;
+- press between two arrows to drive and steer at once;
+- ■ in the middle brakes.
+
+Hold the device sideways. Pause, Restart and the view button are in the top bar.
+
+The minimap of the driver view can be hidden in **Settings** (**Map in the
+driver view**), on any device.
 
 ## 3. The screen
 

@@ -28,7 +28,7 @@ trajectory correctly) so that what the player learns transfers to a real car.
 
 ### 1.3 Out of scope
 
-- Mobile and touch input, gamepads.
+- Gamepads. (Touch driving on phones and tablets was added later, FR-30.)
 - Traffic, pedestrians, weather, day/night.
 - Engine, clutch, manual gearbox, tyre or suspension physics.
 - Realistic sound (only synthesised sensor beeps and a collision thud).
@@ -316,6 +316,16 @@ Each scenario is played in a challenge geometry: the target spot keeps its
 size, but the manoeuvring space (aisle width and scenario bounds) is reduced
 and closed by obstacles, while staying solvable by a validated reference
 script.
+
+**FR-30 Touch driving pad.** When the main pointer is a finger (phone or
+tablet), an on-screen pad is shown bottom-left while driving, in both views:
+up, down, left, right, diagonals (drive and steer at once) and a brake in the
+middle. It never covers the parking lot of the top-down view. Desktops with a
+mouse or trackpad do not show it.
+
+**FR-31 Minimap setting.** Settings has a switch to hide the minimap of the
+driver view; it is on by default and saved with the preferences. Exam mode
+hides the minimap regardless.
 
 ## 4. Non-functional requirements
 

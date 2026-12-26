@@ -766,3 +766,11 @@ next number.
 - **Manual check (done by the agent, not by a human):** (1) All ten challenge scenarios were completed in a Challenge session using only the arrow and brake inputs of the reference scripts (the centring aid replaced by opposite-arrow presses): each ended parked, CORRECT, with 0 collisions. This is a scripted replay, so it shows the manoeuvre is possible with keyboard controls, not how forgiving it is for a person. (2) Practice and Challenge screenshots of the five right-hand templates were compared: parallel and angled are clearly tighter (cars parked opposite); perpendicular is less striking, because the camera zooms to the smaller bounds, although the aisle is 1.5 m narrower. The smallest reference clearances are 0.04 to 0.37 m (#83). **A play session by a person is still recommended** to judge the difficulty, mainly perpendicular forward (three-point entry, 0.09 m from the wall).
 - **Decided by:** agent Claude Code (claude-sonnet-5-5) during P9.S4.
 - **Affects:** FR-25 test hook shape.
+
+### #86 - Touch driving pad and minimap setting
+- **Date:** 2026-12-26
+- **Context:** User request: hide the driver view minimap from Settings, and a direction keypad like the TankForge one on phones and tablets only. Touch input was listed as out of scope in SPEC 1.3.
+- **Decision:** A device with `(pointer: coarse)` gets the pad. Unlike TankForge (one direction at a time) it has diagonals, because a car is driven and steered at once, and a brake in the middle, because coasting is the only other way to stop. The pad feeds `KeyboardInput`, so the loop and the modes treat it as keys. On touch devices the minimap moves beside the pad (above it, narrower, when upright) and short screens get a compact header.
+- **Known limit:** upright phones are not a supported layout for the driver view: the mirrors overlap and the rear camera has no room.
+- **Decided by:** agent Claude Code (claude-sonnet-5-6), user-requested change.
+- **Affects:** FR-30, FR-31, preferences (`minimap`).

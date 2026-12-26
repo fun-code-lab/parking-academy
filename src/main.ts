@@ -15,6 +15,7 @@ import { Persistence } from './game/persistence';
 import { createRouter } from './ui/router';
 import { createFpsMeter } from './ui/fpsMeter';
 import { createViewSwitch } from './ui/viewSwitch';
+import { createTouchPad, isTouchDevice } from './ui/touchPad';
 import { getLanguage, setLanguage, onLanguageChange } from './i18n/i18n';
 
 const progress = new Persistence();
@@ -62,6 +63,9 @@ if (canvas && ctx) {
   const sensorPanel = createSensorPanel();
   const beeper = new SensorBeeper();
   const thud = new CollisionSound();
+  // Phones and tablets have no keyboard: they drive with an on-screen pad.
+  const pad = isTouchDevice(window) ? createTouchPad(input) : null;
+  document.body.classList.toggle('touch', pad !== null);
   /** Dashboard panel in the driver view, and the beeps, while driving. */
   const updateSensors = (demo: boolean): void => {
     session.sensorsEnabled = progress.preferences.sensors;
@@ -95,6 +99,7 @@ if (canvas && ctx) {
     },
     undefined,
     progress,
+    () => progress.preferences.minimap,
   );
   const fps =
     new URLSearchParams(window.location.search).get('fps') === '1'
@@ -112,6 +117,12 @@ if (canvas && ctx) {
       hud.update();
       router.update();
       updateSensors(demo);
+      pad?.update(
+        !demo &&
+          !hud.element.hidden &&
+          !session.paused &&
+          session.outcome === null,
+      );
       thud.update(
         session.collisions,
         !demo && progress.preferences.collisionSound,
@@ -140,6 +151,7 @@ if (canvas && ctx) {
       router.dispose();
       view.dispose();
       sensorPanel.dispose();
+      pad?.dispose();
       beeper.dispose();
       thud.dispose();
       fps?.element.remove();
