@@ -7,11 +7,19 @@ export interface ParallelGeometry {
   readonly spotLength: number;
   readonly spotWidth: number;
   readonly aisleWidth: number;
+  /**
+   * Extra depth of the parking strip on the kerb side. The parked cars and the
+   * start pose stay where `spotWidth` puts them; only the kerb moves back.
+   */
+  readonly kerbSetback?: number;
   /** Free length between each end car and the end of the bounds. */
   readonly sideMargin?: number;
   /** Close the far side of the lane with a row of parked cars. */
   readonly carsOpposite?: boolean;
 }
+
+/** Leaves the parked cars 0.4 m from the kerb. */
+const KERB_SETBACK = 0.2;
 
 export const DEFAULT_PARALLEL_GEOMETRY: ParallelGeometry = Object.freeze({
   spotLength: 6,
@@ -39,19 +47,21 @@ export function createParRevRight(
     aisleWidth,
     sideMargin = 4,
     carsOpposite = false,
+    kerbSetback = KERB_SETBACK,
   } = geometry;
+  const depth = spotWidth + kerbSetback;
   const { length, width, rearOverhang } = DEFAULT_VEHICLE_CONFIG;
   const halfGap = spotLength / 2;
   const minX = -halfGap - length - sideMargin;
   const maxX = -minX;
   const kerbEdge = {
-    from: { x: -halfGap, y: -spotWidth },
-    to: { x: halfGap, y: -spotWidth },
+    from: { x: -halfGap, y: -depth },
+    to: { x: halfGap, y: -depth },
   };
   return {
     id: 'par-rev-right',
     nameKey: 'scenarios.par-rev-right',
-    bounds: { minX, maxX, minY: -spotWidth, maxY: aisleWidth },
+    bounds: { minX, maxX, minY: -depth, maxY: aisleWidth },
     manoeuvre: 'parallel',
     entry: 'reverse',
     side: 'right',
@@ -81,14 +91,14 @@ export function createParRevRight(
         lines: [
           {
             from: { x: centre - halfLength, y: 0 },
-            to: { x: centre - halfLength, y: -spotWidth },
+            to: { x: centre - halfLength, y: -depth },
           },
           {
-            from: { x: centre - halfLength, y: -spotWidth },
-            to: { x: centre + halfLength, y: -spotWidth },
+            from: { x: centre - halfLength, y: -depth },
+            to: { x: centre + halfLength, y: -depth },
           },
           {
-            from: { x: centre + halfLength, y: -spotWidth },
+            from: { x: centre + halfLength, y: -depth },
             to: { x: centre + halfLength, y: 0 },
           },
         ],
@@ -108,7 +118,7 @@ export function createParRevRight(
         id: 'outer-kerb',
         kind: 'kerb',
         cx: 0,
-        cy: -spotWidth - 0.1,
+        cy: -depth - 0.1,
         halfL: maxX,
         halfW: 0.1,
         theta: 0,

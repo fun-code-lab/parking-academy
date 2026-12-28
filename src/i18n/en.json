@@ -44,7 +44,7 @@
   "ref.parRev.counterSteer": "With room for the front corner to swing past the front car, brake and turn fully away from the kerb, then keep reversing.",
   "ref.parRev.parallel": "As the car becomes parallel to the kerb, brake and straighten the wheel.",
   "ref.parRev.correction": "Select forward and move a short distance to centre the car between the parked cars.",
-  "ref.parRev.stop": "Stop with the car inside the space and no more than 30 cm from the kerb.",
+  "ref.parRev.stop": "Stop with the car inside the space and no more than 55 cm from the kerb.",
   "ref.angFwd.approach": "Approach the angled space along the aisle.",
   "ref.angFwd.turn": "Turn towards the space and drive into the 45-degree bay.",
   "ref.angFwd.straighten": "As the car aligns with the bay, straighten the wheel and continue forward.",

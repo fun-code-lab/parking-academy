@@ -35,8 +35,8 @@ function parallelScenario(): Scenario {
       polygon: [
         { x: -3, y: 0 },
         { x: 3, y: 0 },
-        { x: 3, y: 2.2 },
-        { x: -3, y: 2.2 },
+        { x: 3, y: 2.4 },
+        { x: -3, y: 2.4 },
       ],
       requiredHeading: 0,
       kerbEdge: { from: { x: -3, y: 0 }, to: { x: 3, y: 0 } },
@@ -117,11 +117,11 @@ describe('parking validation', () => {
     }
   });
 
-  it('parallel: 0.35 m from kerb fails, 0.25 m passes', () => {
+  it('parallel: 0.60 m from kerb fails, 0.50 m passes', () => {
     for (const [gap, expected] of [
-      [0.35, false],
-      [0.25, true],
-      [0.3, true],
+      [0.6, false],
+      [0.5, true],
+      [0.55, true],
     ] as const) {
       const check = evaluateParking(
         parallelScenario(),
@@ -329,7 +329,8 @@ describe('parking validation', () => {
     const parallel = parallelScenario();
     const check = evaluateParking(
       parallel,
-      stateAt(0, 1.15, degreesToRadians(4)),
+      // One end of the car is within the limit, the other is not.
+      stateAt(0, 1.35, degreesToRadians(4)),
       false,
     );
     expect(check.insideSpot).toBe(true);

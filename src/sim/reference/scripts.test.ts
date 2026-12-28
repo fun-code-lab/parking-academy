@@ -87,7 +87,7 @@ describe('parallel and angled reference scripts', () => {
   it.each(
     remainingCases.filter(({ scenario }) => scenario.manoeuvre === 'parallel'),
   )(
-    '$id contains COUNTER_STEER and finishes within 0.30 m of the kerb',
+    '$id contains COUNTER_STEER and finishes within 0.55 m of the kerb',
     ({ scenario, result }) => {
       const turn = event(result, 'START_TURN');
       const counter = event(result, 'COUNTER_STEER');
@@ -130,7 +130,7 @@ describe('parallel and angled reference scripts', () => {
         )
         .slice(0, 2);
       for (const corner of nearSide) {
-        expect(Math.abs(corner.y - kerb.from.y)).toBeLessThanOrEqual(0.3);
+        expect(Math.abs(corner.y - kerb.from.y)).toBeLessThanOrEqual(0.55);
       }
       expect(Math.abs(body.cx)).toBeLessThan(0.1);
       expect(final.pose.x - correction.pose.x).toBeGreaterThan(0);

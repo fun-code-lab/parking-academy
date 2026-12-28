@@ -774,3 +774,11 @@ next number.
 - **Known limit:** upright phones are not a supported layout for the driver view: the mirrors overlap and the rear camera has no room.
 - **Decided by:** agent Claude Code (claude-sonnet-5-6), user-requested change.
 - **Affects:** FR-30, FR-31, preferences (`minimap`).
+
+### #87 - More room to the kerb in parallel parking
+- **Date:** 2026-12-28
+- **Context:** User report: parallel parking was too tight sideways. The parked cars were 0.2 m from the kerb and the player had to finish 0 to 0.3 m from it; the reference ended at 0.25 m. The user asked to keep the length of the space.
+- **Decision:** The kerb and pavement move back 0.2 m (`kerbSetback`), so the parked cars are 0.4 m from it; cars, start pose and 6 m length are unchanged, so the reference scripts are too. `kerbDistance` goes from 0.3 to 0.55 m. Both apply to Challenge. The spot centre line, used for the lateral penalty, is now 0.3 m from the kerb.
+- **Tests changed:** expectations of the old 0.3 m limit and 2.2 m depth (config, parking, templates, reference scripts) now state the new values.
+- **Decided by:** agent Claude Code (claude-sonnet-5-6), user-requested change.
+- **Affects:** FR-9, FR-10.

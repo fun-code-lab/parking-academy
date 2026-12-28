@@ -195,7 +195,7 @@ All of these must be true:
   inwards if you drove in forward;
 - it is not touching anything;
 - it has been completely stopped for 1 second;
-- in parallel parking, it is no more than 30 cm from the kerb.
+- in parallel parking, it is no more than 55 cm from the kerb.
 
 The attempt then ends by itself.
 

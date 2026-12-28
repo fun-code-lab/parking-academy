@@ -82,7 +82,7 @@ export const DEFAULT_TOLERANCES: Tolerances = Object.freeze({
   position: 0.05,
   angle: degreesToRadians(5),
   stoppedSeconds: 1,
-  kerbDistance: 0.3,
+  kerbDistance: 0.55,
 });
 
 export const DEFAULT_SCORING_CONFIG: ScoringConfig = Object.freeze({

@@ -96,7 +96,14 @@ describe('scenario templates', () => {
       if (!edge || !kerb) throw new Error('Missing parallel kerb');
       expect(length(sub(edge.to, edge.from))).toBe(6);
       expect(Math.abs(edge.from.y - kerb.cy)).toBeCloseTo(kerb.halfW);
-      expect(Math.abs(edge.from.y)).toBe(2.2);
+      expect(Math.abs(edge.from.y)).toBeCloseTo(2.4);
+      // The parked cars leave room to the kerb; their places do not move.
+      for (const car of scenario.obstacles.filter((item) =>
+        item.id.startsWith('neighbour-'),
+      )) {
+        expect(Math.abs(car.cy)).toBeCloseTo(1.1);
+        expect(Math.abs(edge.from.y - car.cy) - car.halfW).toBeCloseTo(0.4);
+      }
     }
     const scenario = createParRevRight();
     const front = scenario.obstacles.find(
@@ -178,7 +185,7 @@ describe('scenario templates', () => {
         )
         .sort((a, b) => a - b);
       const expected =
-        scenario.manoeuvre === 'parallel' ? [2.2, 2.2, 6, 6] : [2.5, 2.5, 5, 5];
+        scenario.manoeuvre === 'parallel' ? [2.4, 2.4, 6, 6] : [2.5, 2.5, 5, 5];
       edges.forEach((value, index) => {
         expect(value).toBeCloseTo(expected[index] ?? 0);
       });
@@ -217,8 +224,8 @@ describe('scenario templates', () => {
     });
     expect(parallel.bounds.maxY).toBe(7);
     expect(parallel.target.kerbEdge).toEqual({
-      from: { x: -3.5, y: -2.5 },
-      to: { x: 3.5, y: -2.5 },
+      from: { x: -3.5, y: -2.7 },
+      to: { x: 3.5, y: -2.7 },
     });
   });
 });
