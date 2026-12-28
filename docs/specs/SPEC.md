@@ -152,7 +152,7 @@ Restart buttons. The HUD never covers the target spot.
   entries, nose in for forward entries), start pose, manoeuvre type, guidance
   steps (FR-12), and an optional spot-type rule (parallel: kerb distance).
 - Default geometry (configurable): perpendicular spot 2.5 × 5.0 m, aisle 6.0 m;
-  parallel spot 6.0 × 2.2 m with a kerb; angled spot 45°, 2.5 m wide, 5.0 m deep,
+  parallel spot 6.0 × 2.4 m with a kerb, the parked cars 0.4 m from it; angled spot 45°, 2.5 m wide, 5.0 m deep,
   with a kerb behind the bays.
   Each target spot is bounded by parked cars on both sides (front and back for
   parallel).
@@ -166,7 +166,7 @@ Restart buttons. The HUD never covers the target spot.
 - no obstacle is in contact;
 - `v = 0` continuously for ≥ 1.0 s;
 - parallel only: the distance from the kerb-side of the car to the kerb is
-  ≤ 0.30 m.
+  ≤ 0.55 m.
 Tolerances are configuration values. When the car is parked the attempt ends
 successfully and the results screen opens (FR-15).
 

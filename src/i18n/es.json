@@ -44,7 +44,7 @@
   "ref.parRev.counterSteer": "Con espacio para que la esquina delantera pase junto al coche de delante, frena y gira a tope en sentido contrario al bordillo; después sigue retrocediendo.",
   "ref.parRev.parallel": "Cuando el coche esté casi paralelo al bordillo, frena y endereza el volante.",
   "ref.parRev.correction": "Selecciona la marcha adelante y avanza un poco para centrar el coche entre los vehículos aparcados.",
-  "ref.parRev.stop": "Detente con el coche dentro de la plaza y a no más de 30 cm del bordillo.",
+  "ref.parRev.stop": "Detente con el coche dentro de la plaza y a no más de 55 cm del bordillo.",
   "ref.angFwd.approach": "Acércate a la plaza oblicua por el pasillo.",
   "ref.angFwd.turn": "Gira hacia la plaza y entra en el hueco orientado a 45 grados.",
   "ref.angFwd.straighten": "Cuando el coche esté casi alineado con la plaza, endereza el volante y sigue avanzando.",

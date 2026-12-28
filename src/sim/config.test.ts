@@ -36,7 +36,7 @@ it('parking tolerances and scoring defaults equal FR-10 and FR-15', () => {
     position: 0.05,
     angle: (5 * Math.PI) / 180,
     stoppedSeconds: 1,
-    kerbDistance: 0.3,
+    kerbDistance: 0.55,
   });
   expect(DEFAULT_SCORING_CONFIG).toEqual({
     initialScore: 100,
